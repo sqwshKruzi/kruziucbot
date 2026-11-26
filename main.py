@@ -1,62 +1,104 @@
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+<div class="product" onclick="choose(this, '1800 UC')">
+            <div class="product-label">PUBG MOBILE</div>
+            <div class="amount">1800 UC</div>
+            <div class="price">Цена скоро</div>
+        </div>
 
-app = FastAPI()
+        <div class="product" onclick="choose(this, '3850 UC')">
+            <div class="product-label">PUBG MOBILE</div>
+            <div class="amount">3850 UC</div>
+            <div class="price">Цена скоро</div>
+        </div>
+
+        <div class="product" onclick="choose(this, '8100 UC')">
+            <div class="product-label">PUBG MOBILE</div>
+            <div class="amount">8100 UC</div>
+            <div class="price">Цена скоро</div>
+        </div>
+    </section>
+
+    <label class="field-label" for="player">
+        Твой игровой ID (Player ID)
+    </label>
+
+    <input
+        id="player"
+        type="text"
+        inputmode="numeric"
+        placeholder="Введи ID PUBG Mobile"
+        autocomplete="off"
+    >
+
+    <button
+        class="buy-button"
+        id="buy"
+        disabled
+        onclick="continueOrder()"
+    >
+        Выбери пакет UC
+    </button>
+
+    <p class="note">
+        Внимательно проверяй игровой ID перед покупкой.
+        Оплата и автоматическая доставка пока подключаются.
+        Сейчас деньги не списываются и заказы не создаются.
+    </p>
+
+    <footer class="footer">
+        UC - SHOP · Магазин PUBG MOBILE
+    </footer>
+
+</main>
+
+<script>
+    let selectedProduct = "";
+
+    function choose(element, product) {
+        document.querySelectorAll(".product").forEach(function(item) {
+            item.classList.remove("selected");
+        });
+
+        element.classList.add("selected");
+        selectedProduct = product;
+        updateButton();
+    }
+
+    function updateButton() {
+        const playerId = document.getElementById("player").value.trim();
+        const button = document.getElementById("buy");
+
+        const validId = /^[0-9]{5,20}$/.test(playerId);
+
+        button.disabled = !(selectedProduct && validId);
+
+        if (selectedProduct) {
+            button.textContent = "Продолжить · " + selectedProduct;
+        } else {
+            button.textContent = "Выбери пакет UC";
+        }
+    }
+
+    function continueOrder() {
+        alert(
+            "Магазин пока находится в разработке. " +
+            "Оплата и оформление заказов скоро появятся."
+        );
+    }
+
+    document.getElementById("player").addEventListener(
+        "input",
+        updateButton
+    );
+
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+    }
+</script>
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
-return """
-
-<div class="hero">
-    <small>Магазин PUBG MOBILE</small>
-    <h1>Пополняй UC<br>быстро и удобно</h1>
-    <p>Выбирай нужный пакет UC. Мы готовим автоматическую выдачу на твой игровой аккаунт.</p>
-</div>
-
-<h2 class="section-title">Выбери количество UC</h2>
-<div class="products">
-    <div class="product" onclick="choose(this,'60 UC')">
-        <div class="uc">PUBG MOBILE</div>
-        <div class="amount">60 UC</div>
-        <div class="price">Цена скоро</div>
-    </div>
-    <div class="product" onclick="choose(this,'325 UC')">
-        <div class="uc">PUBG MOBILE</div>
-        <div class="amount">325 UC</div>
-        <div class="price">Цена скоро</div>
-    </div>
-    <div class="product" onclick="choose(this,'660 UC')">
-        <div class="uc">PUBG MOBILE</div>
-        <div class="amount">660 UC</div>
-        <div class="price">Цена скоро</div>
-    </div>
-    <div class="product" onclick="choose(this,'1800 UC')">
-        <div class="uc">PUBG MOBILE</div>
-        <div class="amount">1800 UC</div>
-        <div class="price">Цена скоро</div>
-    </div>
-    <div class="product" onclick="choose(this,'3850 UC')">
-        <div class="uc">PUBG MOBILE</div>
-        <div class="amount">3850 UC</div>
-        <div class="price">Цена скоро</div>
-    </div>
-    <div class="product" onclick="choose(this,'8100 UC')">
-        <div class="uc">PUBG MOBILE</div>
-        <div class="amount">8100 UC</div>
-        <div class="price">Цена скоро</div>
-    </div>
-</div>
-
-<label class="field-label" for="player">Твой игровой ID (Player ID)</label>
-<input id="player" type="text" inputmode="numeric" placeholder="Введи ID PUBG Mobile">
-
-<button id="buy" disabled onclick="alert('Оформление заказа и оплата пока подключаются. Деньги не списываются.')">
-    Выбери пакет UC
-</button>
-<div class="note">Перед покупкой внимательно проверь свой игровой ID. Оплата и автоматическая доставка будут подключены на следующем этапе.</div>
-<div class="footer">UC - SHOP · Магазин PUBG MOBILE</div>
-
-"""
+return HTML_PAGE
 
 @app.get("/health")
 async def health():
