@@ -56,6 +56,8 @@ return """
 <div class="note">Перед покупкой внимательно проверь свой игровой ID. Оплата и автоматическая доставка будут подключены на следующем этапе.</div>
 <div class="footer">UC - SHOP · Магазин PUBG MOBILE</div>
 
+"""
+
 @app.get("/health")
 async def health():
 return {"status": "ok"}
