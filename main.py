@@ -1,55 +1,61 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
-app = FastAPI(title="UC - Shop")
-
+app = FastAPI()
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    return """
-    <!DOCTYPE html>
-    <html lang="ru">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>UC - Shop</title>
-        <style>
-            body {
-                margin: 0;
-                padding: 30px 18px;
-                background: #101522;
-                color: white;
-                font-family: Arial, sans-serif;
-                text-align: center;
-            }
-            .card {
-                max-width: 420px;
-                margin: 50px auto;
-                padding: 28px 20px;
-                background: #1d2739;
-                border-radius: 20px;
-            }
-            h1 { color: #65b5ff; }
-            p { color: #c5cede; }
-            .status {
-                color: #63df9b;
-                font-weight: bold;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="card">
-            <h1>UC - SHOP</h1>
-            <p>PUBG MOBILE</p>
-            <h2>Добро пожаловать!</h2>
-            <p>Наш магазин UC скоро откроется.</p>
-            <p class="status">Сервер работает</p>
-        </div>
-    </body>
-    </html>
-    """
+return """
 
+<div class="hero">
+    <small>Магазин PUBG MOBILE</small>
+    <h1>Пополняй UC<br>быстро и удобно</h1>
+    <p>Выбирай нужный пакет UC. Мы готовим автоматическую выдачу на твой игровой аккаунт.</p>
+</div>
+
+<h2 class="section-title">Выбери количество UC</h2>
+<div class="products">
+    <div class="product" onclick="choose(this,'60 UC')">
+        <div class="uc">PUBG MOBILE</div>
+        <div class="amount">60 UC</div>
+        <div class="price">Цена скоро</div>
+    </div>
+    <div class="product" onclick="choose(this,'325 UC')">
+        <div class="uc">PUBG MOBILE</div>
+        <div class="amount">325 UC</div>
+        <div class="price">Цена скоро</div>
+    </div>
+    <div class="product" onclick="choose(this,'660 UC')">
+        <div class="uc">PUBG MOBILE</div>
+        <div class="amount">660 UC</div>
+        <div class="price">Цена скоро</div>
+    </div>
+    <div class="product" onclick="choose(this,'1800 UC')">
+        <div class="uc">PUBG MOBILE</div>
+        <div class="amount">1800 UC</div>
+        <div class="price">Цена скоро</div>
+    </div>
+    <div class="product" onclick="choose(this,'3850 UC')">
+        <div class="uc">PUBG MOBILE</div>
+        <div class="amount">3850 UC</div>
+        <div class="price">Цена скоро</div>
+    </div>
+    <div class="product" onclick="choose(this,'8100 UC')">
+        <div class="uc">PUBG MOBILE</div>
+        <div class="amount">8100 UC</div>
+        <div class="price">Цена скоро</div>
+    </div>
+</div>
+
+<label class="field-label" for="player">Твой игровой ID (Player ID)</label>
+<input id="player" type="text" inputmode="numeric" placeholder="Введи ID PUBG Mobile">
+
+<button id="buy" disabled onclick="alert('Оформление заказа и оплата пока подключаются. Деньги не списываются.')">
+    Выбери пакет UC
+</button>
+<div class="note">Перед покупкой внимательно проверь свой игровой ID. Оплата и автоматическая доставка будут подключены на следующем этапе.</div>
+<div class="footer">UC - SHOP · Магазин PUBG MOBILE</div>
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+return {"status": "ok"}
