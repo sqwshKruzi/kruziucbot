@@ -1,52 +1,365 @@
-<header>
-  <div class="logo">UC <span>- SHOP</span></div>
-  <div class="status">● Магазин</div>
-</header>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UC - SHOP</title>
+    <!-- Подключаем скрипт Telegram Mini App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #121418;
+            --card-bg: #1c1f26;
+            --text-main: #ffffff;
+            --text-muted: #8b92a5;
+            --accent: #4ade80;
+            --accent-hover: #22c55e;
+            --border-color: #2e3340;
+        }
 
-<section class="hero">
-  <small>МАГАЗИН PUBG MOBILE</small>
-  <h1>Пополняй UC<br>быстро и удобно</h1>
-  <p>
-    Выбирай пакет UC и указывай свой игровой ID.
-    Автоматическая доставка PUBG Mobile.
-  </p>
-</section>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
 
-<h2 class="section-title">Выбери количество UC</h2>
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 16px;
+            padding-bottom: 40px;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-<div id="products" class="products">
-  <div class="message">Загружаем товары...</div>
-</div>
+        /* Шапка */
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 24px;
+            gap: 10px;
+        }
 
-<div id="catalogMessage" class="message"></div>
+        .logo-circle {
+            width: 36px;
+            height: 36px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: #121418;
+            font-size: 16px;
+        }
 
-<label class="field-label" for="player">
-  Твой игровой ID (Player ID)
-</label>
+        .header-title h1 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
 
-<input
-  id="player"
-  type="text"
-  inputmode="numeric"
-  placeholder="Введи ID PUBG Mobile"
-  autocomplete="off"
->
+        .header-title p {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
 
-<button
-  class="buy-button"
-  id="buy"
-  type="button"
-  disabled
->
-  Выбери пакет UC
-</button>
+        /* Приветственный блок */
+        .hero {
+            background: linear-gradient(135deg, #1c1f26 0%, #16181e 100%);
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+        }
 
-<p class="note">
-  Цены рассчитаны с наценкой 10%.
-  Пока это предварительные цены в USD.
-  Оплата и оформление заказов ещё не подключены.
-</p>
+        .hero h2 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
 
-<footer>
-  UC - SHOP · Магазин PUBG MOBILE
-</footer>
+        .hero p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Сетка товаров */
+        .section-title {
+            font-size: 16px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .product-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-card:active {
+            transform: scale(0.97);
+        }
+
+        .product-card.selected {
+            border-color: var(--accent);
+            background-color: rgba(74, 222, 128, 0.1);
+        }
+
+        .product-card .uc-amount {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .product-card .uc-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .product-card .price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        /* Блок ввода Player ID */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        .custom-input {
+            width: 100%;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .custom-input:focus {
+            border-color: var(--accent);
+        }
+
+        .custom-input::placeholder {
+            color: #4a505d;
+        }
+
+        /* Кнопка */
+        .btn-continue {
+            width: 100%;
+            background-color: var(--accent);
+            color: #121418;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin-bottom: 24px;
+        }
+
+        .btn-continue:active {
+            opacity: 0.8;
+        }
+
+        .btn-continue:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Подвал */
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            color: var(--text-muted);
+            grid-column: span 2;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo-circle">UC</div>
+        <div class="header-title">
+            <h1>UC - SHOP</h1>
+            <p>Магазин PUBG Mobile</p>
+        </div>
+    </div>
+
+    <div class="hero">
+        <h2>Пополняй UC<br>быстро и удобно</h2>
+        <p>Выбирай пакет UC и указывай свой игровой ID. Автоматическая доставка.</p>
+    </div>
+
+    <div class="section-title">Выбери количество UC</div>
+    
+    <div class="products-grid" id="products">
+        <div class="loading">Загружаем товары...</div>
+    </div>
+
+    <div class="input-group">
+        <label class="input-label">Твой игровой ID (Player ID)</label>
+        <input type="number" id="playerId" class="custom-input" placeholder="Введи ID PUBG Mobile">
+    </div>
+
+    <button id="submitBtn" class="btn-continue" disabled>Продолжить</button>
+
+    <div class="footer">
+        Цены рассчитаны с наценкой 10%. Пока это предварительные цены в USD.<br>Оплата и оформление заказов ещё не подключены.
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand(); // Разворачиваем на весь экран
+            // Устанавливаем цвет шапки в тон нашему фону
+            tg.setHeaderColor('#121418');
+            tg.setBackgroundColor('#121418');
+        }
+
+        let selectedOfferId = null;
+        let selectedPrice = null;
+        
+        const productsContainer = document.getElementById('products');
+        const playerIdInput = document.getElementById('playerId');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Главные UC пакеты, которые мы хотим показать
+        const targetOffers = ['60_uc', '325_uc', '660_uc', '1800_uc', '3850_uc', '8100_uc'];
+
+        // Загрузка каталога
+        async function loadCatalog() {
+            try {
+                const response = await fetch('/api/catalog');
+                const data = await response.json();
+                
+                if (data.ok && data.offers) {
+                    renderProducts(data.offers);
+                } else {
+                    productsContainer.innerHTML = '<div class="loading">Ошибка загрузки товаров.</div>';
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                productsContainer.innerHTML = '<div class="loading">Ошибка соединения с сервером.</div>';
+            }
+        }
+
+        // Отрисовка карточек
+        function renderProducts(offers) {
+            productsContainer.innerHTML = ''; // Очищаем контейнер
+
+            // Фильтруем, оставляя только нужные пакеты UC
+            const filteredOffers = offers.filter(offer => targetOffers.includes(offer.offer_id));
+
+            filteredOffers.forEach(offer => {
+                // Считаем цену с наценкой 10%
+                const basePrice = parseFloat(offer.price_usd);
+                const retailPrice = (basePrice * 1.10).toFixed(2);
+                
+                // Получаем число UC из ID (например, '60_uc' -> '60')
+                const ucAmount = offer.offer_id.split('_')[0];
+
+                // Создаем карточку
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div class="uc-amount">${ucAmount}</div>
+                    <div class="uc-label">UC</div>
+                    <div class="price">$${retailPrice}</div>
+                `;
+
+                // Обработка клика по карточке
+                card.onclick = () => {
+                    // Снимаем выделение со всех
+                    document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+                    // Выделяем текущую
+                    card.classList.add('selected');
+                    
+                    selectedOfferId = offer.offer_id;
+                    selectedPrice = retailPrice;
+                    validateForm();
+                };
+
+                productsContainer.appendChild(card);
+            });
+        }
+
+        // Проверка, можно ли активировать кнопку
+        function validateForm() {
+            const playerId = playerIdInput.value.trim();
+            // Проверяем, что ID состоит только из цифр и длиннее 5 символов
+            const isValidId = /^\d{6,15}$/.test(playerId); 
+
+            if (selectedOfferId && isValidId) {
+                submitBtn.disabled = false;
+            } else {
+                submitBtn.disabled = true;
+            }
+        }
+
+        // Следим за вводом ID
+        playerIdInput.addEventListener('input', validateForm);
+
+        // Обработка кнопки "Продолжить"
+        submitBtn.onclick = () => {
+            const playerId = playerIdInput.value.trim();
+            if (!selectedOfferId) {
+                if (tg) tg.showAlert('Пожалуйста, выбери пакет UC');
+                return;
+            }
+            if (!/^\d{6,15}$/.test(playerId)) {
+                if (tg) tg.showAlert('Пожалуйста, введи корректный Player ID (только цифры)');
+                return;
+            }
+
+            // Здесь в будущем будет логика оплаты
+            if (tg) {
+                tg.showAlert(`Выбран пакет: ${selectedOfferId}\nPlayer ID: ${playerId}\nЦена: $${selectedPrice}\n\nОплата скоро будет подключена!`);
+            } else {
+                alert(`Выбран пакет: ${selectedOfferId}\nPlayer ID: ${playerId}\nЦена: $${selectedPrice}\n\nОплата скоро будет подключена!`);
+            }
+        };
+
+        // Запускаем загрузку при открытии
+        loadCatalog();
+    </script>
+</body>
+</html>
