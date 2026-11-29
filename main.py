@@ -7,43 +7,25 @@ from fastapi.staticfiles import StaticFiles
 app = FastAPI()
 
 @app.get("/health")
-async def health():
-return {"status": "ok"}
+async def health(): return {"status": "ok"}
 
 @app.get("/api/catalog")
 async def get_catalog():
-api_key = os.getenv("FAZERCARDS_API_KEY")
-
-if not api_key:
-    raise HTTPException(status_code=500, detail="API-ключ не настроен")
-
-headers = {
-    "X-API-Key": api_key,
-    "Accept": "application/json"
-}
-
-try:
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.get(
+    key = os.getenv("FAZERCARDS_API_KEY")
+    if not key:
+        raise HTTPException(status_code=500, detail="API key is missing")
+    try:
+        response = httpx.get(
             "https://api.fzr.cards/api/v2/topups/offers",
-            headers=headers,
-            params={"category_id": "pubg_mobile_auto"}
+            headers={"X-API-Key": key, "Accept": "application/json"},
+            params={"category_id": "pubg_mobile_auto"},
+            timeout=20.0
         )
+        response.raise_for_status()
+        return response.json()
+    except httpx.HTTPStatusError as error:
+        raise HTTPException(status_code=502, detail=f"FazerCards HTTP {error.response.status_code}")
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="FazerCards connection error")
 
-    if response.status_code in (401, 403):
-        raise HTTPException(status_code=502, detail="Ошибка авторизации FazerCards")
-
-    if response.status_code != 200:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Ошибка FazerCards: HTTP {response.status_code}"
-        )
-
-    return response.json()
-
-except httpx.TimeoutException:
-    raise HTTPException(status_code=504, detail="Время ожидания FazerCards истекло")
-
-except httpx.RequestError:
-    raise HTTPException(status_code=502, detail="Не удалось связаться с FazerCards")
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
