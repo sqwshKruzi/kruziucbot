@@ -1,90 +1,98 @@
-<button class="product" type="button" onclick="choose(this, '3850 UC')">
-            <div class="product-label">PUBG MOBILE</div>
-            <div class="amount">3850 UC</div>
-            <div class="price">Цена скоро</div>
-        </button>
+getElementById("products");
+    container.replaceChildren();
 
-        <button class="product" type="button" onclick="choose(this, '8100 UC')">
-            <div class="product-label">PUBG MOBILE</div>
-            <div class="amount">8100 UC</div>
-            <div class="price">Цена скоро</div>
-        </button>
-    </section>
-
-    <label class="field-label" for="player">
-        Твой игровой ID (Player ID)
-    </label>
-
-    <input
-        id="player"
-        type="text"
-        inputmode="numeric"
-        placeholder="Введи ID PUBG Mobile"
-        autocomplete="off"
-    >
-
-    <button
-        class="buy-button"
-        id="buy"
-        type="button"
-        disabled
-        onclick="continueOrder()"
-    >
-        Выбери пакет UC
-    </button>
-
-    <p class="note">
-        Внимательно проверяй игровой ID перед покупкой.
-        Оплата и автоматическая доставка пока подключаются.
-        Сейчас деньги не списываются и заказы не создаются.
-    </p>
-
-    <footer class="footer">
-        UC - SHOP · Магазин PUBG MOBILE
-    </footer>
-</main>
-
-<script>
-    let selectedProduct = "";
-
-    function choose(element, product) {
-        document.querySelectorAll(".product").forEach(function(item) {
-            item.classList.remove("selected");
+    PRODUCTS.forEach(function(product) {
+        const offer = offers.find(function(item) {
+            return item.offer_id === product.id;
         });
 
-        element.classList.add("selected");
-        selectedProduct = product;
-        updateButton();
+        if (!offer) return;
+
+        const supplierPrice = Number(offer.price_usd);
+
+        if (!Number.isFinite(supplierPrice) || supplierPrice <= 0) return;
+
+        const retailPrice = (supplierPrice * (1 + MARKUP)).toFixed(2);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "product";
+
+        const label = document.createElement("div");
+        label.className = "product-label";
+        label.textContent = "PUBG MOBILE";
+
+        const amount = document.createElement("div");
+        amount.className = "amount";
+        amount.textContent = product.name;
+
+        const price = document.createElement("div");
+        price.className = "price";
+        price.textContent = "Расчёт: $" + retailPrice;
+
+        card.append(label, amount, price);
+
+        card.addEventListener("click", function() {
+            choose(card, {
+                id: offer.offer_id,
+                name: product.name,
+                price: retailPrice
+            });
+        });
+
+        container.appendChild(card);
+    });
+
+    if (container.children.length === 0) {
+        document.getElementById("catalogMessage").textContent =
+            "Не удалось найти пакеты UC в каталоге.";
+    } else {
+        document.getElementById("catalogMessage").textContent =
+            "Каталог успешно загружен.";
     }
+}
 
-    function updateButton() {
-        const playerId = document.getElementById("player").value.trim();
-        const button = document.getElementById("buy");
-        const validId = /^[0-9]{5,20}$/.test(playerId);
+async function loadCatalog() {
+    const message = document.getElementById("catalogMessage");
 
-        button.disabled = !(selectedProduct && validId);
+    try {
+        const response = await fetch("/api/catalog");
 
-        if (selectedProduct) {
-            button.textContent = "Продолжить · " + selectedProduct;
-        } else {
-            button.textContent = "Выбери пакет UC";
+        if (!response.ok) {
+            throw new Error("Ошибка загрузки каталога");
         }
-    }
 
-    function continueOrder() {
-        alert(
-            "Магазин пока находится в разработке. " +
-            "Оплата и оформление заказов скоро появятся."
-        );
-    }
+        const data = await response.json();
 
-    document.getElementById("player").addEventListener(
-        "input",
-        updateButton
+        if (!data.ok || !Array.isArray(data.offers)) {
+            throw new Error("Неверный формат каталога");
+        }
+
+        showCatalog(data.offers);
+
+    } catch (error) {
+        message.textContent =
+            "Не удалось загрузить товары. Попробуй обновить страницу.";
+        document.getElementById("products").replaceChildren();
+    }
+}
+
+function continueOrder() {
+    alert(
+        "Выбран товар: " + selectedProduct.name +
+        "\nПредварительная цена: $" + selectedProduct.price +
+        "\n\nОплата пока не подключена. Заказ не создан."
     );
+}
 
-    if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.expand();
-    }
+document.getElementById("player").addEventListener("input", updateButton);
+
+if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+}
+
+loadCatalog();
 </script>
+</body>
+</html>
