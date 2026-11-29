@@ -1,98 +1,52 @@
-getElementById("products");
-    container.replaceChildren();
+<header>
+  <div class="logo">UC <span>- SHOP</span></div>
+  <div class="status">● Магазин</div>
+</header>
 
-    PRODUCTS.forEach(function(product) {
-        const offer = offers.find(function(item) {
-            return item.offer_id === product.id;
-        });
+<section class="hero">
+  <small>МАГАЗИН PUBG MOBILE</small>
+  <h1>Пополняй UC<br>быстро и удобно</h1>
+  <p>
+    Выбирай пакет UC и указывай свой игровой ID.
+    Автоматическая доставка PUBG Mobile.
+  </p>
+</section>
 
-        if (!offer) return;
+<h2 class="section-title">Выбери количество UC</h2>
 
-        const supplierPrice = Number(offer.price_usd);
+<div id="products" class="products">
+  <div class="message">Загружаем товары...</div>
+</div>
 
-        if (!Number.isFinite(supplierPrice) || supplierPrice <= 0) return;
+<div id="catalogMessage" class="message"></div>
 
-        const retailPrice = (supplierPrice * (1 + MARKUP)).toFixed(2);
+<label class="field-label" for="player">
+  Твой игровой ID (Player ID)
+</label>
 
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "product";
+<input
+  id="player"
+  type="text"
+  inputmode="numeric"
+  placeholder="Введи ID PUBG Mobile"
+  autocomplete="off"
+>
 
-        const label = document.createElement("div");
-        label.className = "product-label";
-        label.textContent = "PUBG MOBILE";
+<button
+  class="buy-button"
+  id="buy"
+  type="button"
+  disabled
+>
+  Выбери пакет UC
+</button>
 
-        const amount = document.createElement("div");
-        amount.className = "amount";
-        amount.textContent = product.name;
+<p class="note">
+  Цены рассчитаны с наценкой 10%.
+  Пока это предварительные цены в USD.
+  Оплата и оформление заказов ещё не подключены.
+</p>
 
-        const price = document.createElement("div");
-        price.className = "price";
-        price.textContent = "Расчёт: $" + retailPrice;
-
-        card.append(label, amount, price);
-
-        card.addEventListener("click", function() {
-            choose(card, {
-                id: offer.offer_id,
-                name: product.name,
-                price: retailPrice
-            });
-        });
-
-        container.appendChild(card);
-    });
-
-    if (container.children.length === 0) {
-        document.getElementById("catalogMessage").textContent =
-            "Не удалось найти пакеты UC в каталоге.";
-    } else {
-        document.getElementById("catalogMessage").textContent =
-            "Каталог успешно загружен.";
-    }
-}
-
-async function loadCatalog() {
-    const message = document.getElementById("catalogMessage");
-
-    try {
-        const response = await fetch("/api/catalog");
-
-        if (!response.ok) {
-            throw new Error("Ошибка загрузки каталога");
-        }
-
-        const data = await response.json();
-
-        if (!data.ok || !Array.isArray(data.offers)) {
-            throw new Error("Неверный формат каталога");
-        }
-
-        showCatalog(data.offers);
-
-    } catch (error) {
-        message.textContent =
-            "Не удалось загрузить товары. Попробуй обновить страницу.";
-        document.getElementById("products").replaceChildren();
-    }
-}
-
-function continueOrder() {
-    alert(
-        "Выбран товар: " + selectedProduct.name +
-        "\nПредварительная цена: $" + selectedProduct.price +
-        "\n\nОплата пока не подключена. Заказ не создан."
-    );
-}
-
-document.getElementById("player").addEventListener("input", updateButton);
-
-if (window.Telegram && window.Telegram.WebApp) {
-    window.Telegram.WebApp.ready();
-    window.Telegram.WebApp.expand();
-}
-
-loadCatalog();
-</script>
-</body>
-</html>
+<footer>
+  UC - SHOP · Магазин PUBG MOBILE
+</footer>
