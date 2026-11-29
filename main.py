@@ -1,11 +1,22 @@
 import os
 import httpx
+import uuid
+import logging
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 app = FastAPI()
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
+
+# Временное хранилище заказов (в памяти)
+pending_orders = {}
 
 @app.get("/health")
 async def health(): 
@@ -32,7 +43,6 @@ async def get_catalog():
 
 @app.post("/api/create-invoice")
 async def create_invoice(request: Request):
-    # Получаем данные от сайта
     try:
         data = await request.json()
     except Exception:
@@ -45,31 +55,31 @@ async def create_invoice(request: Request):
     if not offer_id or not player_id or not price_usd:
         raise HTTPException(status_code=400, detail="Missing offer_id, player_id or price_usd")
 
-    bot_token = os.getenv("BOT_TOKEN")
-    if not bot_token:
+    if not BOT_TOKEN:
         raise HTTPException(status_code=500, detail="BOT_TOKEN is missing in environment variables")
 
-    # Переводим цену в Stars (XTR)
-    # Курс: 1 USD ≈ 50 Stars (по текущему курсу Telegram). 
-    # Округляем в большую сторону, чтобы не работать в убыток.
-    # В будущем курс можно будет вынести в переменную.
+    # Переводим цену в Stars
     stars_amount = int(float(price_usd) * 50) + 1 
 
-    # Описание товара для чека
     title = f"Пополнение {offer_id.split('_')[0]} UC"
     description = f"Пополнение PUBG Mobile. Player ID: {player_id}"
+    
+    payload_id = str(uuid.uuid4())
+    
+    # Сохраняем данные заказа в память
+    pending_orders[payload_id] = {
+        "offer_id": offer_id,
+        "player_id": player_id
+    }
 
-    # Отправляем запрос в Telegram Bot API для создания счёта
-    url = f"https://api.telegram.org/bot{bot_token}/createInvoiceLink"
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/createInvoiceLink"
     payload = {
         "title": title,
         "description": description,
-        "payload": f"offer:{offer_id}|player:{player_id}", # Уникальный идентификатор заказа
-        "provider_token": "", # Для Stars это поле оставляем пустым
-        "currency": "XTR",    # XTR - это код Telegram Stars
-        "prices": [
-            {"label": title, "amount": stars_amount}
-        ]
+        "payload": payload_id, 
+        "provider_token": "", 
+        "currency": "XTR",    
+        "prices": [{"label": title, "amount": stars_amount}]
     }
 
     try:
@@ -79,15 +89,93 @@ async def create_invoice(request: Request):
             result = response.json()
             
             if not result.get("ok"):
+                logger.error(f"Telegram API Error: {result}")
                 raise HTTPException(status_code=500, detail=f"Telegram API Error: {result}")
                 
             invoice_link = result.get("result")
             return JSONResponse(content={"ok": True, "invoice_link": invoice_link, "stars": stars_amount})
             
     except httpx.HTTPStatusError as e:
+        logger.error(f"Telegram HTTP Error: {e.response.text}")
         raise HTTPException(status_code=502, detail=f"Telegram HTTP Error: {e.response.text}")
-    except httpx.RequestError:
+    except httpx.RequestError as e:
+        logger.error(f"Telegram connection error: {e}")
         raise HTTPException(status_code=502, detail="Telegram connection error")
 
-# ВАЖНО: Эта строка должна быть в самом конце!
+@app.post("/api/webhook")
+async def telegram_webhook(request: Request):
+    try:
+        update = await request.json()
+    except Exception:
+        return {"ok": True}
+
+    logger.info(f"Получен webhook: {update}")
+
+    if "pre_checkout_query" in update:
+        query_id = update["pre_checkout_query"]["id"]
+        url = f"https://api.telegram.org/bot{BOT_TOKEN}/answerPreCheckoutQuery"
+        async with httpx.AsyncClient() as client:
+            await client.post(url, json={"pre_checkout_query_id": query_id, "ok": True})
+        return {"ok": True}
+
+    if "message" in update and "successful_payment" in update["message"]:
+        payment = update["message"]["successful_payment"]
+        payload_id = payment.get("invoice_payload")
+        
+        order_data = pending_orders.pop(payload_id, None)
+        
+        if not order_data:
+            logger.error(f"Заказ не найден в памяти: {payload_id}")
+            return {"ok": True}
+
+        offer_id = order_data["offer_id"]
+        player_id = order_data["player_id"]
+        
+        logger.info(f"Оплата прошла! Отправляем заказ в FazerCards: {offer_id} для ID {player_id}")
+
+        fz_url = "https://api.fzr.cards/api/v2/topups/order"
+        headers = {
+            "X-API-Key": FAZERCARDS_API_KEY,
+            "Accept": "application/json",
+            "Idempotency-Key": payload_id
+        }
+        
+        # ПРАВИЛЬНЫЙ ФОРМАТ fields (объект, а не список)
+        fz_payload = {
+            "category_id": "pubg_mobile_auto",
+            "offer_id": offer_id,
+            "fields": {"player_id": player_id}
+        }
+
+        try:
+            async with httpx.AsyncClient() as client:
+                fz_response = await client.post(fz_url, headers=headers, json=fz_payload, timeout=20.0)
+                fz_result = fz_response.json()
+                logger.info(f"Ответ от FazerCards: {fz_result}")
+                
+                chat_id = update["message"]["chat"]["id"]
+                
+                # Обработка статусов
+                status = fz_result.get("status", "unknown")
+                order_id = fz_result.get("order_id", "N/A")
+                
+                if fz_response.status_code == 200 and fz_result.get("ok"):
+                    if status == "processing":
+                        msg = f"✅ Оплата получена!\n\nЗаказ №{order_id} создан.\nПакет: {offer_id.split('_')[0]} UC\nPlayer ID: {player_id}\n\n⏳ UC придут в течение 1-5 минут. Бот пришлёт ещё одно сообщение, когда заказ выполнится."
+                    elif status == "refund":
+                        msg = f"⚠️ Оплата получена, но заказ №{order_id} был возвращён поставщиком. Возможно, указан неверный Player ID. Напиши в поддержку."
+                    else:
+                        msg = f"✅ Оплата получена!\nЗаказ №{order_id} создан. Статус: {status}"
+                else:
+                    msg = "⚠️ Оплата получена, но произошла ошибка при создании заказа. Обратитесь в поддержку."
+                    logger.error(f"Ошибка FazerCards: {fz_result}")
+                
+                tg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+                await client.post(tg_url, json={"chat_id": chat_id, "text": msg})
+                
+        except Exception as e:
+            logger.error(f"Ошибка при отправке в FazerCards: {e}")
+
+    return {"ok": True}
+
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
