@@ -32,7 +32,6 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Шапка */
         .header {
             display: flex;
             align-items: center;
@@ -66,7 +65,6 @@
             letter-spacing: 1px;
         }
 
-        /* Приветственный блок */
         .hero {
             background: linear-gradient(135deg, #1c1f26 0%, #16181e 100%);
             padding: 20px;
@@ -87,7 +85,6 @@
             line-height: 1.4;
         }
 
-        /* Сетка товаров */
         .section-title {
             font-size: 16px;
             margin-bottom: 12px;
@@ -140,7 +137,6 @@
             color: var(--accent);
         }
 
-        /* Блок ввода Player ID */
         .input-group {
             margin-bottom: 20px;
         }
@@ -172,7 +168,6 @@
             color: #4a505d;
         }
 
-        /* Кнопка */
         .btn-continue {
             width: 100%;
             background-color: var(--accent);
@@ -196,7 +191,6 @@
             cursor: not-allowed;
         }
 
-        /* Подвал */
         .footer {
             text-align: center;
             font-size: 12px;
@@ -238,34 +232,30 @@
         <input type="number" id="playerId" class="custom-input" placeholder="Введи ID PUBG Mobile">
     </div>
 
-    <button id="submitBtn" class="btn-continue" disabled>Продолжить</button>
+    <button id="submitBtn" class="btn-continue" disabled>Оплатить Stars</button>
 
     <div class="footer">
-        Цены рассчитаны с наценкой 10%. Пока это предварительные цены в USD.<br>Оплата и оформление заказов ещё не подключены.
+        Цены указаны в USD для справки. Списание происходит в Telegram Stars.<br>Наценка магазина 10%.
     </div>
 
     <script>
-        // Инициализация Telegram WebApp
         const tg = window.Telegram?.WebApp;
         if (tg) {
             tg.ready();
-            tg.expand(); // Разворачиваем на весь экран
-            // Устанавливаем цвет шапки в тон нашему фону
+            tg.expand(); 
             tg.setHeaderColor('#121418');
             tg.setBackgroundColor('#121418');
         }
 
         let selectedOfferId = null;
-        let selectedPrice = null;
+        let selectedPriceUsd = null;
         
         const productsContainer = document.getElementById('products');
         const playerIdInput = document.getElementById('playerId');
         const submitBtn = document.getElementById('submitBtn');
 
-        // Главные UC пакеты, которые мы хотим показать
         const targetOffers = ['60_uc', '325_uc', '660_uc', '1800_uc', '3850_uc', '8100_uc'];
 
-        // Загрузка каталога
         async function loadCatalog() {
             try {
                 const response = await fetch('/api/catalog');
@@ -282,22 +272,16 @@
             }
         }
 
-        // Отрисовка карточек
         function renderProducts(offers) {
-            productsContainer.innerHTML = ''; // Очищаем контейнер
+            productsContainer.innerHTML = ''; 
 
-            // Фильтруем, оставляя только нужные пакеты UC
             const filteredOffers = offers.filter(offer => targetOffers.includes(offer.offer_id));
 
             filteredOffers.forEach(offer => {
-                // Считаем цену с наценкой 10%
                 const basePrice = parseFloat(offer.price_usd);
                 const retailPrice = (basePrice * 1.10).toFixed(2);
-                
-                // Получаем число UC из ID (например, '60_uc' -> '60')
                 const ucAmount = offer.offer_id.split('_')[0];
 
-                // Создаем карточку
                 const card = document.createElement('div');
                 card.className = 'product-card';
                 card.innerHTML = `
@@ -306,15 +290,12 @@
                     <div class="price">$${retailPrice}</div>
                 `;
 
-                // Обработка клика по карточке
                 card.onclick = () => {
-                    // Снимаем выделение со всех
                     document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
-                    // Выделяем текущую
                     card.classList.add('selected');
                     
                     selectedOfferId = offer.offer_id;
-                    selectedPrice = retailPrice;
+                    selectedPriceUsd = retailPrice;
                     validateForm();
                 };
 
@@ -322,10 +303,8 @@
             });
         }
 
-        // Проверка, можно ли активировать кнопку
         function validateForm() {
             const playerId = playerIdInput.value.trim();
-            // Проверяем, что ID состоит только из цифр и длиннее 5 символов
             const isValidId = /^\d{6,15}$/.test(playerId); 
 
             if (selectedOfferId && isValidId) {
@@ -335,12 +314,12 @@
             }
         }
 
-        // Следим за вводом ID
         playerIdInput.addEventListener('input', validateForm);
 
-        // Обработка кнопки "Продолжить"
-        submitBtn.onclick = () => {
+        // Обработка кнопки оплаты
+        submitBtn.onclick = async () => {
             const playerId = playerIdInput.value.trim();
+            
             if (!selectedOfferId) {
                 if (tg) tg.showAlert('Пожалуйста, выбери пакет UC');
                 return;
@@ -350,15 +329,58 @@
                 return;
             }
 
-            // Здесь в будущем будет логика оплаты
-            if (tg) {
-                tg.showAlert(`Выбран пакет: ${selectedOfferId}\nPlayer ID: ${playerId}\nЦена: $${selectedPrice}\n\nОплата скоро будет подключена!`);
-            } else {
-                alert(`Выбран пакет: ${selectedOfferId}\nPlayer ID: ${playerId}\nЦена: $${selectedPrice}\n\nОплата скоро будет подключена!`);
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Создаём счёт...";
+
+            try {
+                // Отправляем запрос на сервер для создания счёта в Telegram
+                const response = await fetch('/api/create-invoice', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        offer_id: selectedOfferId,
+                        player_id: playerId,
+                        price_usd: selectedPriceUsd
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.ok && result.invoice_link) {
+                    // Открываем окно оплаты Telegram
+                    if (tg) {
+                        tg.openInvoice(result.invoice_link, (status) => {
+                            if (status === 'paid') {
+                                tg.showAlert('✅ Оплата прошла успешно!\n\n(Пока это тестовый режим, доставка товара будет подключена на следующем шаге).');
+                            } else if (status === 'cancelled') {
+                                tg.showAlert('❌ Оплата отменена.');
+                            } else {
+                                tg.showAlert('Статус оплаты: ' + status);
+                            }
+                            
+                            // Возвращаем кнопку в исходное состояние
+                            submitBtn.disabled = false;
+                            submitBtn.innerText = "Оплатить Stars";
+                        });
+                    } else {
+                        // Для теста в обычном браузере
+                        alert('Ссылка на оплату: ' + result.invoice_link);
+                        submitBtn.disabled = false;
+                        submitBtn.innerText = "Оплатить Stars";
+                    }
+                } else {
+                    throw new Error(result.detail || 'Ошибка создания счёта');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                if (tg) tg.showAlert('Ошибка: ' + error.message);
+                else alert('Ошибка: ' + error.message);
+                
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Оплатить Stars";
             }
         };
 
-        // Запускаем загрузку при открытии
         loadCatalog();
     </script>
 </body>
