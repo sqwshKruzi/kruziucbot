@@ -15,7 +15,6 @@ app = FastAPI()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
 
-# Временное хранилище заказов (в памяти)
 pending_orders = {}
 
 @app.get("/health")
@@ -35,11 +34,73 @@ async def get_catalog():
             timeout=20.0
         )
         response.raise_for_status()
-        return response.json()
+        data = response.json()
+        
+        # Фильтруем товары: оставляем только UC и Prime подписки
+        if data.get("ok") and data.get("offers"):
+            allowed_offers = []
+            for offer in data["offers"]:
+                offer_id = offer.get("offer_id", "")
+                # Оставляем все, что содержит "_uc" или "prime"
+                if "_uc" in offer_id or "prime" in offer_id:
+                    allowed_offers.append(offer)
+            data["offers"] = allowed_offers
+            
+        return data
     except httpx.HTTPStatusError as error:
         raise HTTPException(status_code=502, detail=f"FazerCards HTTP {error.response.status_code}")
     except httpx.RequestError:
         raise HTTPException(status_code=502, detail="FazerCards connection error")
+
+# Новый endpoint для проверки Player ID
+@app.post("/api/validate-player")
+async def validate_player(request: Request):
+    try:
+        data = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+
+    player_id = data.get("player_id")
+    if not player_id:
+        raise HTTPException(status_code=400, detail="Missing player_id")
+
+    if not FAZERCARDS_API_KEY:
+        raise HTTPException(status_code=500, detail="FAZERCARDS_API_KEY missing")
+
+    # Используем официальный метод FazerCards для валидации ID
+    # Важно: для валидации используется "pubg_mobile", а для заказа "pubg_mobile_auto"
+    url = "https://api.fzr.cards/api/v2/topups/validate-id"
+    headers = {
+        "X-API-Key": FAZERCARDS_API_KEY,
+        "Accept": "application/json"
+    }
+    payload = {
+        "category_id": "pubg_mobile",
+        "fields": {"player_id": player_id}
+    }
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(url, headers=headers, json=payload, timeout=10.0)
+            response.raise_for_status()
+            result = response.json()
+            
+            if result.get("ok"):
+                # Возвращаем никнейм, если он есть в ответе
+                nickname = result.get("nickname") or result.get("data", {}).get("nickname")
+                return JSONResponse(content={"ok": True, "nickname": nickname})
+            else:
+                return JSONResponse(content={"ok": False, "error": result.get("error", "ID не найден")}, status_code=400)
+
+    except httpx.HTTPStatusError as e:
+        logger.error(f"Validate ID error: {e.response.text}")
+        # FazerCards может вернуть 400, если ID невалиден
+        if e.response.status_code == 400:
+            return JSONResponse(content={"ok": False, "error": "Неверный ID или игрок не найден"}, status_code=400)
+        raise HTTPException(status_code=502, detail=f"Validation error: {e.response.status_code}")
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="Connection error")
+
 
 @app.post("/api/create-invoice")
 async def create_invoice(request: Request):
@@ -58,7 +119,6 @@ async def create_invoice(request: Request):
     if not BOT_TOKEN:
         raise HTTPException(status_code=500, detail="BOT_TOKEN is missing in environment variables")
 
-    # Переводим цену в Stars
     stars_amount = int(float(price_usd) * 50) + 1 
 
     title = f"Пополнение {offer_id.split('_')[0]} UC"
@@ -66,7 +126,6 @@ async def create_invoice(request: Request):
     
     payload_id = str(uuid.uuid4())
     
-    # Сохраняем данные заказа в память
     pending_orders[payload_id] = {
         "offer_id": offer_id,
         "player_id": player_id
@@ -140,7 +199,6 @@ async def telegram_webhook(request: Request):
             "Idempotency-Key": payload_id
         }
         
-        # ПРАВИЛЬНЫЙ ФОРМАТ fields (объект, а не список)
         fz_payload = {
             "category_id": "pubg_mobile_auto",
             "offer_id": offer_id,
@@ -155,7 +213,6 @@ async def telegram_webhook(request: Request):
                 
                 chat_id = update["message"]["chat"]["id"]
                 
-                # Обработка статусов
                 status = fz_result.get("status", "unknown")
                 order_id = fz_result.get("order_id", "N/A")
                 
