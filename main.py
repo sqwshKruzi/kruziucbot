@@ -36,12 +36,10 @@ async def get_catalog():
         response.raise_for_status()
         data = response.json()
         
-        # Фильтруем товары: оставляем только UC и Prime подписки
         if data.get("ok") and data.get("offers"):
             allowed_offers = []
             for offer in data["offers"]:
                 offer_id = offer.get("offer_id", "")
-                # Оставляем все, что содержит "_uc" или "prime"
                 if "_uc" in offer_id or "prime" in offer_id:
                     allowed_offers.append(offer)
             data["offers"] = allowed_offers
@@ -52,7 +50,6 @@ async def get_catalog():
     except httpx.RequestError:
         raise HTTPException(status_code=502, detail="FazerCards connection error")
 
-# Новый endpoint для проверки Player ID
 @app.post("/api/validate-player")
 async def validate_player(request: Request):
     try:
@@ -67,8 +64,6 @@ async def validate_player(request: Request):
     if not FAZERCARDS_API_KEY:
         raise HTTPException(status_code=500, detail="FAZERCARDS_API_KEY missing")
 
-    # Используем официальный метод FazerCards для валидации ID
-    # Важно: для валидации используется "pubg_mobile", а для заказа "pubg_mobile_auto"
     url = "https://api.fzr.cards/api/v2/topups/validate-id"
     headers = {
         "X-API-Key": FAZERCARDS_API_KEY,
@@ -85,16 +80,26 @@ async def validate_player(request: Request):
             response.raise_for_status()
             result = response.json()
             
+            # ЛОГИРУЕМ ПОЛНЫЙ ОТВЕТ ОТ FAZERCARDS
+            logger.info(f"Ответ от FazerCards (validate-id): {result}")
+            
             if result.get("ok"):
-                # Возвращаем никнейм, если он есть в ответе
-                nickname = result.get("nickname") or result.get("data", {}).get("nickname")
+                # Пробуем найти никнейм в разных возможных полях
+                nickname = (
+                    result.get("nickname") or 
+                    result.get("name") or 
+                    result.get("player_name") or
+                    result.get("data", {}).get("nickname") or
+                    result.get("data", {}).get("name") or
+                    result.get("result", {}).get("nickname") or
+                    result.get("result", {}).get("name")
+                )
                 return JSONResponse(content={"ok": True, "nickname": nickname})
             else:
                 return JSONResponse(content={"ok": False, "error": result.get("error", "ID не найден")}, status_code=400)
 
     except httpx.HTTPStatusError as e:
         logger.error(f"Validate ID error: {e.response.text}")
-        # FazerCards может вернуть 400, если ID невалиден
         if e.response.status_code == 400:
             return JSONResponse(content={"ok": False, "error": "Неверный ID или игрок не найден"}, status_code=400)
         raise HTTPException(status_code=502, detail=f"Validation error: {e.response.status_code}")
@@ -218,7 +223,7 @@ async def telegram_webhook(request: Request):
                 
                 if fz_response.status_code == 200 and fz_result.get("ok"):
                     if status == "processing":
-                        msg = f"✅ Оплата получена!\n\nЗаказ №{order_id} создан.\nПакет: {offer_id.split('_')[0]} UC\nPlayer ID: {player_id}\n\n⏳ UC придут в течение 1-5 минут. Бот пришлёт ещё одно сообщение, когда заказ выполнится."
+                        msg = f"✅ Оплата получена!\n\nЗаказ №{order_id} создан.\nПакет: {offer_id.split('_')[0]} UC\nPlayer ID: {player_id}\n\n⏳ UC придут в течение 1-5 минут."
                     elif status == "refund":
                         msg = f"⚠️ Оплата получена, но заказ №{order_id} был возвращён поставщиком. Возможно, указан неверный Player ID. Напиши в поддержку."
                     else:
