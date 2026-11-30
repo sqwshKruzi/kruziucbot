@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UC - SHOP</title>
+    <title>KRUZI UC</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -11,276 +11,75 @@
             --card-bg: #1e1e1e;
             --text-main: #ffffff;
             --text-muted: #a0a0a0;
-            --accent: #f59e0b; /* Желто-оранжевый */
-            --accent-hover: #d97706;
+            --accent: #f59e0b;
             --border-color: #333333;
         }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 16px; padding-bottom: 40px; -webkit-tap-highlight-color: transparent; }
+        
+        .header { display: flex; align-items: center; margin-bottom: 24px; gap: 10px; }
+        .logo-circle { width: 36px; height: 36px; background-color: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #121212; font-size: 16px; }
+        .header-title h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
+        .header-title p { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
+        .hero { background: linear-gradient(135deg, #1e1e1e 0%, #151515 100%); padding: 20px; border-radius: 16px; margin-bottom: 24px; border: 1px solid var(--border-color); }
+        .hero h2 { font-size: 22px; margin-bottom: 8px; line-height: 1.3; }
+        .hero p { font-size: 14px; color: var(--text-muted); line-height: 1.4; }
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            padding: 16px;
-            padding-bottom: 40px;
-            -webkit-tap-highlight-color: transparent;
-        }
+        .section-title { font-size: 16px; margin-bottom: 12px; font-weight: 600; }
+        .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+        .product-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .product-card:active { transform: scale(0.97); }
+        .product-card.selected { border-color: var(--accent); background-color: rgba(245, 158, 11, 0.1); }
+        .product-card .uc-amount { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+        .product-card .price-rub { font-size: 18px; font-weight: 800; color: var(--accent); margin-bottom: 2px; }
+        .product-card .price-stars { font-size: 13px; color: var(--text-muted); }
 
-        .header {
-            display: flex;
-            align-items: center;
-            margin-bottom: 24px;
-            gap: 10px;
-        }
-
-        .logo-circle {
-            width: 36px;
-            height: 36px;
-            background-color: var(--accent);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            color: #121212;
-            font-size: 16px;
-        }
-
-        .header-title h1 {
-            font-size: 18px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-        }
-
-        .header-title p {
-            font-size: 12px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .hero {
-            background: linear-gradient(135deg, #1e1e1e 0%, #151515 100%);
-            padding: 20px;
-            border-radius: 16px;
-            margin-bottom: 24px;
-            border: 1px solid var(--border-color);
-        }
-
-        .hero h2 {
-            font-size: 22px;
-            margin-bottom: 8px;
-            line-height: 1.3;
-        }
-
-        .hero p {
-            font-size: 14px;
-            color: var(--text-muted);
-            line-height: 1.4;
-        }
-
-        .section-title {
-            font-size: 16px;
-            margin-bottom: 12px;
-            font-weight: 600;
-        }
-
-        .products-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            margin-bottom: 24px;
-        }
-
-        .product-card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 16px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .product-card:active {
-            transform: scale(0.97);
-        }
-
-        .product-card.selected {
-            border-color: var(--accent);
-            background-color: rgba(245, 158, 11, 0.1);
-        }
-
-        .product-card .uc-amount {
-            font-size: 18px;
-            font-weight: 800;
-            margin-bottom: 4px;
-        }
-
-        .product-card .price-rub {
-            font-size: 18px;
-            font-weight: 800;
-            color: var(--accent);
-            margin-bottom: 2px;
-        }
-
-        .product-card .price-stars {
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        .input-group {
-            margin-bottom: 16px;
-        }
-
-        .input-label {
-            display: block;
-            font-size: 14px;
-            margin-bottom: 8px;
-            color: var(--text-muted);
-        }
-
-        .input-row {
-            display: flex;
-            gap: 8px;
-        }
-
-        .custom-input {
-            flex: 1;
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 14px;
-            border-radius: 12px;
-            font-size: 16px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .custom-input:focus {
-            border-color: var(--accent);
-        }
-
-        .btn-check {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            color: var(--accent);
-            padding: 14px 20px;
-            border-radius: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: background 0.2s;
-        }
-
-        .btn-check:active {
-            background-color: #2a2a2a;
-        }
-
-        .btn-check:disabled {
-            opacity: 0.5;
-        }
-
-        #nicknameStatus {
-            margin-top: 8px;
-            font-size: 14px;
-            min-height: 20px;
-        }
+        .input-group { margin-bottom: 16px; }
+        .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); }
+        .input-row { display: flex; gap: 8px; }
+        .custom-input { flex: 1; background-color: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.2s; }
+        .custom-input:focus { border-color: var(--accent); }
+        .btn-check { background-color: var(--card-bg); border: 1px solid var(--border-color); color: var(--accent); padding: 14px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+        .btn-check:active { background-color: #2a2a2a; }
+        .btn-check:disabled { opacity: 0.5; }
+        #nicknameStatus { margin-top: 8px; font-size: 14px; min-height: 20px; }
         .status-success { color: #4ade80; }
         .status-error { color: #f87171; }
 
-        .btn-continue {
-            width: 100%;
-            background-color: var(--accent);
-            color: #121212;
-            border: none;
-            padding: 16px;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: opacity 0.2s;
-            margin-bottom: 24px;
-        }
-
-        .btn-continue:active {
-            opacity: 0.8;
-        }
-
-        .btn-continue:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .footer {
-            text-align: center;
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-top: 20px;
-        }
+        /* Окно выбора оплаты (выдвигается снизу) */
+        .payment-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; justify-content: flex-end; flex-direction: column; z-index: 1000; }
+        .payment-modal-overlay.active { display: flex; }
+        .payment-modal { background: var(--bg-color); border-top-left-radius: 20px; border-top-right-radius: 20px; padding: 24px 16px; border-top: 1px solid var(--border-color); animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .payment-modal h3 { font-size: 18px; margin-bottom: 16px; font-weight: 700; }
+        .payment-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         
-        .footer a {
-            color: var(--text-muted);
-            text-decoration: underline;
-            margin: 0 5px;
-            cursor: pointer;
-        }
+        .payment-btn { background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; text-align: left; position: relative; }
+        .payment-btn .pay-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
+        .payment-btn .pay-price { font-size: 18px; font-weight: 800; color: var(--text-main); }
+        .payment-btn .pay-icon { position: absolute; top: 12px; right: 12px; font-size: 20px; }
+        .payment-btn.disabled { opacity: 0.5; cursor: not-allowed; position: relative; }
+        .payment-btn.disabled::after { content: "Скоро"; position: absolute; bottom: 8px; right: 12px; background: #555; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: bold; }
 
-        .loading {
-            text-align: center;
-            color: var(--text-muted);
-            grid-column: span 2;
-            padding: 20px;
-        }
-
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.8);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            padding: 20px;
-        }
-        .modal-overlay.active {
-            display: flex;
-        }
-        .modal-content {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            max-width: 500px;
-            width: 100%;
-            max-height: 80vh;
-            overflow-y: auto;
-            padding: 24px;
-            position: relative;
-        }
-        .modal-close {
-            position: absolute;
-            top: 16px; right: 16px;
-            background: none; border: none;
-            color: var(--text-muted); font-size: 24px;
-            cursor: pointer;
-        }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1001; padding: 20px; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 24px; position: relative; }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
         .modal-content h3 { margin-bottom: 12px; color: var(--accent); }
         .modal-content p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px; }
+
+        .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; }
+        .footer a { color: var(--text-muted); text-decoration: underline; margin: 0 5px; cursor: pointer; }
+        .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <div class="logo-circle">UC</div>
+        <div class="logo-circle">K</div>
         <div class="header-title">
-            <h1>UC - SHOP</h1>
+            <h1>KRUZI UC</h1>
             <p>Магазин PUBG Mobile</p>
         </div>
     </div>
@@ -291,7 +90,6 @@
     </div>
 
     <div class="section-title">Выбери товар</div>
-    
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
     </div>
@@ -305,21 +103,47 @@
         <div id="nicknameStatus"></div>
     </div>
 
-    <button id="submitBtn" class="btn-continue" disabled>Оплатить Stars</button>
+    <button id="submitBtn" class="btn-continue" disabled style="width:100%; background-color:var(--accent); color:#121212; border:none; padding:16px; border-radius:12px; font-size:16px; font-weight:700; margin-bottom:24px;">Продолжить</button>
 
     <div class="footer">
         <a id="privacyLink">Политика конфиденциальности</a> · <a id="termsLink">Пользовательское соглашение</a>
-        <br><br>
-        Наценка магазина 10%.
     </div>
 
+    <!-- Окно выбора оплаты -->
+    <div class="payment-modal-overlay" id="paymentOverlay">
+        <div class="payment-modal">
+            <h3>Выберите способ оплаты:</h3>
+            <div class="payment-methods">
+                <!-- Кнопка СБП (Platima) -->
+                <div class="payment-btn" id="btnSbp">
+                    <div class="pay-name">Оплатить СБП</div>
+                    <div class="pay-price" id="sbpPrice">0 ₽</div>
+                    <div class="pay-icon">📱</div>
+                </div>
+                <!-- Кнопка Карта (Platima) -->
+                <div class="payment-btn" id="btnCard">
+                    <div class="pay-name">Оплатить картой</div>
+                    <div class="pay-price" id="cardPrice">0 ₽</div>
+                    <div class="pay-icon">💳</div>
+                </div>
+                <!-- Кнопка Stars (заглушка) -->
+                <div class="payment-btn disabled">
+                    <div class="pay-name">Telegram Stars</div>
+                    <div class="pay-price" id="starsPrice">0 ⭐</div>
+                    <div class="pay-icon">⭐</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалки -->
     <div class="modal-overlay" id="privacyModal">
         <div class="modal-content">
             <button class="modal-close" id="closePrivacy">&times;</button>
             <h3>Политика конфиденциальности</h3>
             <p>1. Мы собираем только ваш Player ID и историю заказов для выполнения пополнения и поддержки.</p>
             <p>2. Ваши данные не передаются третьим лицам, кроме поставщика услуг (FazerCards) для выполнения заказа.</p>
-            <p>3. Мы не храним платежные данные. Оплата проходит через Telegram Stars.</p>
+            <p>3. Мы не храним платежные данные.</p>
             <p>4. По запросу вы можете удалить свои данные, обратившись в поддержку.</p>
         </div>
     </div>
@@ -330,7 +154,7 @@
             <h3>Пользовательское соглашение</h3>
             <p>1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
             <p>2. Возврат средств за пополнение неверного ID не производится, если поставщик уже выполнил заказ.</p>
-            <p>3. Срок доставки обычно составляет от 1 до 5 минут, но может увеличиваться при технических работах.</p>
+            <p>3. Срок доставки обычно составляет от 1 до 5 минут.</p>
             <p>4. Все споры решаются через службу поддержки магазина.</p>
         </div>
     </div>
@@ -346,6 +170,8 @@
 
         let selectedOfferId = null;
         let selectedPriceUsd = null;
+        let selectedPriceRub = 0;
+        let selectedPriceStars = 0;
         let isPlayerValid = false;
         
         const productsContainer = document.getElementById('products');
@@ -353,6 +179,7 @@
         const checkBtn = document.getElementById('checkBtn');
         const nicknameStatus = document.getElementById('nicknameStatus');
         const submitBtn = document.getElementById('submitBtn');
+        const paymentOverlay = document.getElementById('paymentOverlay');
 
         const privacyModal = document.getElementById('privacyModal');
         const termsModal = document.getElementById('termsModal');
@@ -361,41 +188,38 @@
         document.getElementById('closePrivacy').onclick = () => privacyModal.classList.remove('active');
         document.getElementById('closeTerms').onclick = () => termsModal.classList.remove('active');
 
-        // Функция для красивого округления рублей
+        // НАЦЕНКА 5% и КУРС 83
+        const MARKUP = 1.05;
+        const USD_TO_RUB = 83.0;
+
         function getRetailRub(priceUsd) {
             const usd = parseFloat(priceUsd);
-            const rub = usd * 1.10 * 90; // Наценка 10%, курс 90
-            
-            // Красивое округление
-            if (rub < 100) return Math.ceil(rub / 10) * 10 - 1; // 99, 89, 79...
-            if (rub < 1000) return Math.ceil(rub / 50) * 50 - 1; // 449, 499, 549...
-            return Math.ceil(rub / 100) * 100 - 1; // 999, 1099, 1199...
+            const rub = usd * MARKUP * USD_TO_RUB;
+            if (rub < 100) return Math.ceil(rub / 10) * 10 - 1; 
+            if (rub < 1000) return Math.ceil(rub / 10) * 10 - 1; 
+            return Math.ceil(rub / 100) * 100 - 1;
         }
 
-        // Функция для расчета Stars
         function getStars(priceUsd) {
-            return Math.ceil(parseFloat(priceUsd) * 1.10 * 50) + 1;
+            return Math.ceil(parseFloat(priceUsd) * MARKUP * 50) + 1;
         }
 
         async function loadCatalog() {
             try {
                 const response = await fetch('/api/catalog');
                 const data = await response.json();
-                
                 if (data.ok && data.offers) {
                     renderProducts(data.offers);
                 } else {
                     productsContainer.innerHTML = '<div class="loading">Ошибка загрузки товаров.</div>';
                 }
             } catch (error) {
-                console.error('Ошибка:', error);
                 productsContainer.innerHTML = '<div class="loading">Ошибка соединения с сервером.</div>';
             }
         }
 
         function renderProducts(offers) {
             productsContainer.innerHTML = ''; 
-
             offers.forEach(offer => {
                 const priceRub = getRetailRub(offer.price_usd);
                 const priceStars = getStars(offer.price_usd);
@@ -418,7 +242,9 @@
                     card.classList.add('selected');
                     
                     selectedOfferId = offer.offer_id;
-                    selectedPriceUsd = (parseFloat(offer.price_usd) * 1.10).toFixed(2); // Цена с наценкой для бэкенда
+                    selectedPriceUsd = (parseFloat(offer.price_usd) * MARKUP).toFixed(2);
+                    selectedPriceRub = priceRub;
+                    selectedPriceStars = priceStars;
                     validateForm();
                 };
 
@@ -435,7 +261,6 @@
                 validateForm();
                 return;
             }
-
             checkBtn.disabled = true;
             checkBtn.textContent = "Проверка...";
             nicknameStatus.textContent = "";
@@ -449,15 +274,9 @@
                 const result = await response.json();
 
                 if (result.ok) {
-                    if (result.nickname) {
-                        nicknameStatus.textContent = `✅ Игрок: ${result.nickname}`;
-                        nicknameStatus.className = "status-success";
-                        isPlayerValid = true;
-                    } else {
-                        nicknameStatus.textContent = "✅ ID существует (ник не получен)";
-                        nicknameStatus.className = "status-success";
-                        isPlayerValid = true;
-                    }
+                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`;
+                    nicknameStatus.className = "status-success";
+                    isPlayerValid = true;
                 } else {
                     nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`;
                     nicknameStatus.className = "status-error";
@@ -477,8 +296,10 @@
         function validateForm() {
             if (selectedOfferId && isPlayerValid) {
                 submitBtn.disabled = false;
+                submitBtn.style.opacity = "1";
             } else {
                 submitBtn.disabled = true;
+                submitBtn.style.opacity = "0.5";
             }
         }
 
@@ -488,51 +309,30 @@
             validateForm();
         });
 
-        submitBtn.onclick = async () => {
+        submitBtn.onclick = () => {
             if (!selectedOfferId || !isPlayerValid) return;
+            
+            // Обновляем цены в модалке
+            document.getElementById('sbpPrice').innerText = `${selectedPriceRub} ₽`;
+            document.getElementById('cardPrice').innerText = `${selectedPriceRub} ₽`;
+            document.getElementById('starsPrice').innerText = `${selectedPriceStars} ⭐`;
+            
+            // Показываем модалку
+            paymentOverlay.classList.add('active');
+        };
 
-            submitBtn.disabled = true;
-            submitBtn.innerText = "Создаём счёт...";
+        // Закрыть окно при клике вне его
+        paymentOverlay.onclick = (e) => {
+            if (e.target === paymentOverlay) paymentOverlay.classList.remove('active');
+        };
 
-            try {
-                const response = await fetch('/api/create-invoice', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        offer_id: selectedOfferId,
-                        player_id: playerIdInput.value.trim(),
-                        price_usd: selectedPriceUsd // Отправляем цену в USD с наценкой
-                    })
-                });
-
-                const result = await response.json();
-
-                if (result.ok && result.invoice_link) {
-                    if (tg) {
-                        tg.openInvoice(result.invoice_link, (status) => {
-                            if (status === 'paid') {
-                                tg.showAlert('✅ Оплата прошла успешно!\n\nЗаказ обрабатывается.');
-                            } else if (status === 'cancelled') {
-                                tg.showAlert('❌ Оплата отменена.');
-                            }
-                            submitBtn.disabled = false;
-                            submitBtn.innerText = "Оплатить Stars";
-                        });
-                    } else {
-                        alert('Ссылка на оплату: ' + result.invoice_link);
-                        submitBtn.disabled = false;
-                        submitBtn.innerText = "Оплатить Stars";
-                    }
-                } else {
-                    throw new Error(result.detail || 'Ошибка создания счёта');
-                }
-            } catch (error) {
-                console.error('Ошибка:', error);
-                if (tg) tg.showAlert('Ошибка: ' + error.message);
-                else alert('Ошибка: ' + error.message);
-                submitBtn.disabled = false;
-                submitBtn.innerText = "Оплатить Stars";
-            }
+        // Пока что при клике на СБП/Карту просто выдаем заглушку, 
+        // так как нам нужно создать бэкенд для Platima
+        document.getElementById('btnSbp').onclick = () => {
+            alert("Вы выбрали СБП. Для подключения реальной оплаты через Platima нужен бэкенд.");
+        };
+        document.getElementById('btnCard').onclick = () => {
+            alert("Вы выбрали Карту. Для подключения реальной оплаты через Platima нужен бэкенд.");
         };
 
         loadCatalog();
