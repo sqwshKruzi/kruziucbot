@@ -12,91 +12,39 @@
             --text-main: #ffffff;
             --text-muted: #cccccc;
             --accent: #f59e0b;
-            --accent-hover: #d97706;
             --border-color: rgba(255, 255, 255, 0.15);
         }
-
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        
-        body {
-            background: var(--bg-gradient);
-            background-attachment: fixed;
-            color: var(--text-main);
-            padding: 16px;
-            padding-bottom: 40px;
-            -webkit-tap-highlight-color: transparent;
-            min-height: 100vh;
-        }
-
+        body { background: var(--bg-gradient); background-attachment: fixed; color: var(--text-main); padding: 16px; padding-bottom: 40px; -webkit-tap-highlight-color: transparent; min-height: 100vh; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade { animation: fadeIn 0.3s ease-out forwards; }
 
-        /* Шапка */
         .header { display: flex; align-items: center; margin-bottom: 24px; gap: 12px; animation: fadeIn 0.4s ease-out; }
         .avatar-img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); background: #333; }
         .header-title h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
         .header-title p { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
 
-        /* Баннер */
         .hero { background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px); padding: 20px; border-radius: 16px; margin-bottom: 24px; border: 1px solid var(--border-color); animation: fadeIn 0.5s ease-out; }
         .hero h2 { font-size: 22px; margin-bottom: 8px; line-height: 1.3; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
         .hero p { font-size: 14px; color: var(--text-muted); line-height: 1.4; }
 
-        /* Вкладки */
         .tabs { display: flex; gap: 8px; margin-bottom: 16px; animation: fadeIn 0.6s ease-out; overflow-x: auto; padding-bottom: 4px; }
         .tabs::-webkit-scrollbar { display: none; }
-        .tab-btn { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: var(--text-muted); padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; backdrop-filter: blur(5px); }
+        .tab-btn { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: var(--text-muted); padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; backdrop-filter: blur(5px); }
         .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #121212; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
 
-        /* Сетка товаров */
         .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
-        
-        .product-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            overflow: hidden;
-            cursor: pointer;
-            transition: transform 0.1s, border-color 0.2s;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-        }
+        .product-card { background: var(--card-bg); backdrop-filter: blur(10px); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.1s, border-color 0.2s; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
         .product-card:active { transform: scale(0.97); }
         .product-card.selected { border-color: var(--accent); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
-        
         .product-image-area { height: 80px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; }
         .product-img { width: 50px; height: 50px; object-fit: contain; }
-        
         .product-info { padding: 12px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-        .product-card .title { font-size: 15px; font-weight: 800; margin-bottom: 4px; color: #fff; }
-        .product-card .old-price { font-size: 12px; color: #888; text-decoration: line-through; margin-bottom: 2px; }
+        .product-card .title { font-size: 14px; font-weight: 800; margin-bottom: 4px; color: #fff; line-height: 1.2; }
         .product-card .price-rub { font-size: 18px; font-weight: 900; color: var(--accent); }
+        .btn-select { background: linear-gradient(90deg, #ff007f 0%, #ff8a00 100%); color: white; border: none; padding: 8px; font-size: 13px; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
 
-        .btn-select {
-            background: linear-gradient(90deg, #ff007f 0%, #ff8a00 100%); /* Розово-оранжевый как на скрине */
-            color: white;
-            border: none;
-            padding: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            width: 100%;
-            cursor: pointer;
-            text-align: center;
-        }
-
-        /* Форма */
-        .form-wrapper {
-            background: rgba(0,0,0,0.5);
-            backdrop-filter: blur(15px);
-            padding: 20px;
-            border-radius: 16px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 24px;
-            animation: fadeIn 0.7s ease-out;
-        }
+        .form-wrapper { background: rgba(0,0,0,0.5); backdrop-filter: blur(15px); padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 24px; animation: fadeIn 0.7s ease-out; }
         .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); }
         .input-row { display: flex; gap: 8px; }
         .custom-input { flex: 1; background-color: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.2s; }
@@ -108,18 +56,16 @@
         .status-success { color: #4ade80; text-shadow: 0 1px 2px #000; }
         .status-error { color: #f87171; text-shadow: 0 1px 2px #000; }
 
-        /* Кнопка оплаты */
+        .pack-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 13px; color: #fbbf24; line-height: 1.4; }
+
         .btn-continue { width: 100%; background: linear-gradient(90deg, #ff8a00 0%, #ff007f 100%); color: #fff; border: none; padding: 16px; border-radius: 12px; font-size: 18px; font-weight: 800; cursor: pointer; transition: opacity 0.2s; margin-bottom: 24px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); animation: fadeIn 0.8s ease-out; box-shadow: 0 4px 15px rgba(255, 0, 127, 0.4); }
         .btn-continue:active { opacity: 0.8; }
         .btn-continue:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 
-        /* Подвал */
         .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; animation: fadeIn 0.9s ease-out; }
         .footer a { color: var(--text-muted); text-decoration: underline; margin: 0 5px; cursor: pointer; }
-
         .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
 
-        /* Модалки */
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
         .modal-overlay.active { display: flex; }
         .modal-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 24px; position: relative; animation: fadeIn 0.3s ease-out; backdrop-filter: blur(20px); }
@@ -131,7 +77,6 @@
 <body>
 
     <div class="header">
-        <!-- Сюда вставишь ссылку на свою аватарку -->
         <img src="https://i.ibb.co/3k6wJ2R/avatar-placeholder.png" alt="Avatar" class="avatar-img">
         <div class="header-title">
             <h1>KRUZI UC</h1>
@@ -141,17 +86,20 @@
 
     <div class="hero">
         <h2>Пополняй UC<br>быстро и удобно</h2>
-        <p>Выбирай пакет и указывай свой игровой ID. Автоматическая доставка.</p>
+        <p>Выбирай набор и указывай свой игровой ID. Автоматическая доставка.</p>
     </div>
 
-    <!-- Вкладки -->
     <div class="tabs">
-        <button class="tab-btn active" id="tabUc" onclick="switchTab('uc')">UC Пакеты</button>
+        <button class="tab-btn active" id="tabUc" onclick="switchTab('uc')">UC</button>
         <button class="tab-btn" id="tabPrime" onclick="switchTab('prime')">Prime</button>
-        <button class="tab-btn" id="tabWow" onclick="switchTab('wow')">WOW Coins</button>
+        <button class="tab-btn" id="tabWow" onclick="switchTab('wow')">WOW</button>
+        <button class="tab-btn" id="tabPack" onclick="switchTab('pack')">Наборы</button>
     </div>
 
-    <!-- Сетка товаров -->
+    <div id="packWarning" class="pack-warning" style="display:none;">
+        ⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.
+    </div>
+
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
     </div>
@@ -171,7 +119,6 @@
         <a id="privacyLink">Политика конфиденциальности</a> · <a id="termsLink">Пользовательское соглашение</a>
     </div>
 
-    <!-- Модалки -->
     <div class="modal-overlay" id="privacyModal">
         <div class="modal-content">
             <button class="modal-close" id="closePrivacy">&times;</button>
@@ -194,12 +141,7 @@
 
     <script>
         const tg = window.Telegram?.WebApp;
-        if (tg) {
-            tg.ready();
-            tg.expand(); 
-            tg.setHeaderColor('#2a0845');
-            tg.setBackgroundColor('#2a0845');
-        }
+        if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#2a0845'); tg.setBackgroundColor('#2a0845'); }
 
         let allOffers = [];
         let currentTab = 'uc';
@@ -213,12 +155,13 @@
         const checkBtn = document.getElementById('checkBtn');
         const nicknameStatus = document.getElementById('nicknameStatus');
         const submitBtn = document.getElementById('submitBtn');
-        const tabs = { uc: document.getElementById('tabUc'), prime: document.getElementById('tabPrime'), wow: document.getElementById('tabWow') };
+        const packWarning = document.getElementById('packWarning');
+        const tabs = { uc: document.getElementById('tabUc'), prime: document.getElementById('tabPrime'), wow: document.getElementById('tabWow'), pack: document.getElementById('tabPack') };
 
-        // Временные картинки (можешь заменить на свои)
         const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; 
         const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png";
-        const IMG_WOW = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png"; // Монета
+        const IMG_WOW = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
+        const IMG_PACK = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
 
         const privacyModal = document.getElementById('privacyModal');
         const termsModal = document.getElementById('termsModal');
@@ -242,23 +185,15 @@
             try {
                 const response = await fetch('/api/catalog');
                 const data = await response.json();
-                if (data.ok && data.offers) {
-                    allOffers = data.offers;
-                    renderProducts();
-                } else {
-                    productsContainer.innerHTML = '<div class="loading">Ошибка загрузки товаров.</div>';
-                }
-            } catch (error) {
-                productsContainer.innerHTML = '<div class="loading">Ошибка соединения с сервером.</div>';
-            }
+                if (data.ok && data.offers) { allOffers = data.offers; renderProducts(); }
+                else { productsContainer.innerHTML = '<div class="loading">Ошибка загрузки товаров.</div>'; }
+            } catch (error) { productsContainer.innerHTML = '<div class="loading">Ошибка соединения с сервером.</div>'; }
         }
 
         function switchTab(tab) {
             currentTab = tab;
-            Object.keys(tabs).forEach(k => {
-                if (k === tab) tabs[k].classList.add('active');
-                else tabs[k].classList.remove('active');
-            });
+            Object.keys(tabs).forEach(k => { if (k === tab) tabs[k].classList.add('active'); else tabs[k].classList.remove('active'); });
+            packWarning.style.display = (tab === 'pack') ? 'block' : 'none';
             renderProducts();
         }
 
@@ -266,54 +201,38 @@
             productsContainer.innerHTML = ''; 
             
             const filtered = allOffers.filter(offer => {
-                if (currentTab === 'uc') return offer.offer_id.includes('_uc');
-                if (currentTab === 'prime') return offer.offer_id.includes('prime');
-                if (currentTab === 'wow') return offer.offer_id.includes('wow');
+                const id = offer.offer_id;
+                if (currentTab === 'uc') return id.includes('_uc');
+                if (currentTab === 'prime') return id.includes('prime');
+                if (currentTab === 'wow') return id.includes('wow');
+                if (currentTab === 'pack') return id.includes('pack') || id.includes('elite_pass') || id.includes('first_purchase');
                 return false;
             });
 
-            if (filtered.length === 0) {
-                productsContainer.innerHTML = '<div class="loading">Нет доступных товаров.</div>';
-                return;
-            }
+            if (filtered.length === 0) { productsContainer.innerHTML = '<div class="loading">Нет доступных товаров.</div>'; return; }
 
             filtered.forEach(offer => {
                 const priceRub = getRetailRub(offer.price_usd);
-                const oldPriceRub = priceRub + Math.floor(priceRub * 0.2); // Фейковая старая цена для визуала
-                
                 let displayName = offer.name;
-                if (displayName.includes("UC")) {
-                    displayName = displayName.replace(/\s+/g, '');
-                }
-
-                const imgSrc = currentTab === 'uc' ? IMG_UC : (currentTab === 'prime' ? IMG_PRIME : IMG_WOW);
+                if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
+                const imgSrc = currentTab === 'uc' ? IMG_UC : (currentTab === 'prime' ? IMG_PRIME : (currentTab === 'wow' ? IMG_WOW : IMG_PACK));
 
                 const card = document.createElement('div');
                 card.className = 'product-card animate-fade';
                 card.innerHTML = `
-                    <div class="product-image-area">
-                        <img src="${imgSrc}" class="product-img" alt="${displayName}">
-                    </div>
-                    <div class="product-info">
-                        <div>
-                            <div class="title">${displayName}</div>
-                            <div class="old-price">${oldPriceRub} ₽</div>
-                            <div class="price-rub">${priceRub} ₽</div>
-                        </div>
-                    </div>
+                    <div class="product-image-area"><img src="${imgSrc}" class="product-img" alt="${displayName}"></div>
+                    <div class="product-info"><div><div class="title">${displayName}</div><div class="price-rub">${priceRub} ₽</div></div></div>
                     <div class="btn-select">Выбрать</div>
                 `;
 
                 card.onclick = () => {
                     document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
                     card.classList.add('selected');
-                    
                     selectedOfferId = offer.offer_id;
                     selectedPriceUsd = (parseFloat(offer.price_usd) * MARKUP).toFixed(2);
                     selectedPriceRub = priceRub;
                     validateForm();
                 };
-
                 productsContainer.appendChild(card);
             });
         }
@@ -321,68 +240,36 @@
         checkBtn.onclick = async () => {
             const playerId = playerIdInput.value.trim();
             if (!/^\d{6,15}$/.test(playerId)) {
-                nicknameStatus.textContent = "Введите ID (только цифры)";
-                nicknameStatus.className = "status-error";
-                isPlayerValid = false;
-                validateForm();
-                return;
+                nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; validateForm(); return;
             }
-            checkBtn.disabled = true;
-            checkBtn.textContent = "Проверка...";
-            nicknameStatus.textContent = "";
+            checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
 
             try {
-                const response = await fetch('/api/validate-player', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ player_id: playerId })
-                });
+                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: playerId }) });
                 const result = await response.json();
-
                 if (result.ok) {
-                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`;
-                    nicknameStatus.className = "status-success";
-                    isPlayerValid = true;
+                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
                 } else {
-                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`;
-                    nicknameStatus.className = "status-error";
-                    isPlayerValid = false;
+                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false;
                 }
             } catch (error) {
-                nicknameStatus.textContent = "❌ Ошибка проверки";
-                nicknameStatus.className = "status-error";
-                isPlayerValid = false;
+                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false;
             } finally {
-                checkBtn.disabled = false;
-                checkBtn.textContent = "Проверить";
-                validateForm();
+                checkBtn.disabled = false; checkBtn.textContent = "Проверить"; validateForm();
             }
         };
 
         function validateForm() {
-            if (selectedOfferId && isPlayerValid) {
-                submitBtn.disabled = false;
-                submitBtn.style.opacity = "1";
-            } else {
-                submitBtn.disabled = true;
-                submitBtn.style.opacity = "0.5";
-            }
+            if (selectedOfferId && isPlayerValid) { submitBtn.disabled = false; submitBtn.style.opacity = "1"; }
+            else { submitBtn.disabled = true; submitBtn.style.opacity = "0.5"; }
         }
 
-        playerIdInput.addEventListener('input', () => {
-            isPlayerValid = false;
-            nicknameStatus.textContent = "";
-            validateForm();
-        });
+        playerIdInput.addEventListener('input', () => { isPlayerValid = false; nicknameStatus.textContent = ""; validateForm(); });
 
         submitBtn.onclick = () => {
             if (!selectedOfferId || !isPlayerValid) return;
-            
-            if (tg) {
-                tg.showAlert(`Вы выбрали товар на ${selectedPriceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`);
-            } else {
-                alert(`Вы выбрали товар на ${selectedPriceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`);
-            }
+            const msg = `Вы выбрали товар на ${selectedPriceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
+            if (tg) tg.showAlert(msg); else alert(msg);
         };
 
         loadCatalog();
