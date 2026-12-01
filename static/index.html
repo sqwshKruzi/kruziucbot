@@ -17,25 +17,37 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
         body { background-color: var(--bg-color); color: var(--text-main); padding: 16px; padding-bottom: 40px; -webkit-tap-highlight-color: transparent; }
         
-        .header { display: flex; align-items: center; margin-bottom: 24px; gap: 10px; }
-        .logo-circle { width: 36px; height: 36px; background-color: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #121212; font-size: 16px; }
-        .header-title h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
+        /* Анимации */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.3s ease-out forwards; }
+
+        /* Шапка */
+        .header { display: flex; align-items: center; margin-bottom: 24px; gap: 12px; animation: fadeIn 0.4s ease-out; }
+        .avatar-img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+        .header-title h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
         .header-title p { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
 
-        .hero { background: linear-gradient(135deg, #1e1e1e 0%, #151515 100%); padding: 20px; border-radius: 16px; margin-bottom: 24px; border: 1px solid var(--border-color); }
+        /* Баннер */
+        .hero { background: linear-gradient(135deg, #1e1e1e 0%, #151515 100%); padding: 20px; border-radius: 16px; margin-bottom: 24px; border: 1px solid var(--border-color); animation: fadeIn 0.5s ease-out; }
         .hero h2 { font-size: 22px; margin-bottom: 8px; line-height: 1.3; }
         .hero p { font-size: 14px; color: var(--text-muted); line-height: 1.4; }
 
-        .section-title { font-size: 16px; margin-bottom: 12px; font-weight: 600; }
-        .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
-        .product-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
-        .product-card:active { transform: scale(0.97); }
-        .product-card.selected { border-color: var(--accent); background-color: rgba(245, 158, 11, 0.1); }
-        .product-card .uc-amount { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
-        .product-card .price-rub { font-size: 18px; font-weight: 800; color: var(--accent); margin-bottom: 2px; }
-        .product-card .price-stars { font-size: 13px; color: var(--text-muted); }
+        /* Вкладки */
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; animation: fadeIn 0.6s ease-out; }
+        .tab-btn { flex: 1; background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+        .tab-btn.active { background: rgba(245, 158, 11, 0.1); border-color: var(--accent); color: var(--accent); }
 
-        .input-group { margin-bottom: 16px; }
+        /* Сетка товаров */
+        .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+        .product-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; transition: transform 0.1s, border-color 0.2s; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+        .product-card:active { transform: scale(0.96); }
+        .product-card.selected { border-color: var(--accent); background-color: rgba(245, 158, 11, 0.1); }
+        .product-img { width: 48px; height: 48px; margin-bottom: 8px; object-fit: contain; }
+        .product-card .title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+        .product-card .price-rub { font-size: 18px; font-weight: 800; color: var(--accent); }
+
+        /* Форма */
+        .input-group { margin-bottom: 16px; animation: fadeIn 0.7s ease-out; }
         .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); }
         .input-row { display: flex; gap: 8px; }
         .custom-input { flex: 1; background-color: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.2s; }
@@ -47,37 +59,31 @@
         .status-success { color: #4ade80; }
         .status-error { color: #f87171; }
 
-        /* Окно выбора оплаты (выдвигается снизу) */
-        .payment-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; justify-content: flex-end; flex-direction: column; z-index: 1000; }
-        .payment-modal-overlay.active { display: flex; }
-        .payment-modal { background: var(--bg-color); border-top-left-radius: 20px; border-top-right-radius: 20px; padding: 24px 16px; border-top: 1px solid var(--border-color); animation: slideUp 0.3s ease-out; }
-        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-        .payment-modal h3 { font-size: 18px; margin-bottom: 16px; font-weight: 700; }
-        .payment-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        
-        .payment-btn { background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; text-align: left; position: relative; }
-        .payment-btn .pay-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
-        .payment-btn .pay-price { font-size: 18px; font-weight: 800; color: var(--text-main); }
-        .payment-btn .pay-icon { position: absolute; top: 12px; right: 12px; font-size: 20px; }
-        .payment-btn.disabled { opacity: 0.5; cursor: not-allowed; position: relative; }
-        .payment-btn.disabled::after { content: "Скоро"; position: absolute; bottom: 8px; right: 12px; background: #555; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: bold; }
+        /* Кнопка оплаты */
+        .btn-continue { width: 100%; background-color: var(--accent); color: #121212; border: none; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-bottom: 24px; animation: fadeIn 0.8s ease-out; }
+        .btn-continue:active { opacity: 0.8; }
+        .btn-continue:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1001; padding: 20px; }
+        /* Подвал */
+        .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; animation: fadeIn 0.9s ease-out; }
+        .footer a { color: var(--text-muted); text-decoration: underline; margin: 0 5px; cursor: pointer; }
+
+        .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
+
+        /* Модалки */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
         .modal-overlay.active { display: flex; }
-        .modal-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 24px; position: relative; }
+        .modal-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 24px; position: relative; animation: fadeIn 0.3s ease-out; }
         .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
         .modal-content h3 { margin-bottom: 12px; color: var(--accent); }
         .modal-content p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px; }
-
-        .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; }
-        .footer a { color: var(--text-muted); text-decoration: underline; margin: 0 5px; cursor: pointer; }
-        .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <div class="logo-circle">K</div>
+        <!-- Аватар магазина (можешь заменить ссылку на свою картинку) -->
+        <img src="https://i.ibb.co/3k6wJ2R/avatar-placeholder.png" alt="Avatar" class="avatar-img">
         <div class="header-title">
             <h1>KRUZI UC</h1>
             <p>Магазин PUBG Mobile</p>
@@ -89,7 +95,13 @@
         <p>Выбирай пакет и указывай свой игровой ID. Автоматическая доставка.</p>
     </div>
 
-    <div class="section-title">Выбери товар</div>
+    <!-- Вкладки -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tabUc" onclick="switchTab('uc')">🔫 UC Пакеты</button>
+        <button class="tab-btn" id="tabPrime" onclick="switchTab('prime')">👑 Prime / Подписки</button>
+    </div>
+
+    <!-- Сетка товаров -->
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
     </div>
@@ -103,37 +115,10 @@
         <div id="nicknameStatus"></div>
     </div>
 
-    <button id="submitBtn" class="btn-continue" disabled style="width:100%; background-color:var(--accent); color:#121212; border:none; padding:16px; border-radius:12px; font-size:16px; font-weight:700; margin-bottom:24px;">Продолжить</button>
+    <button id="submitBtn" class="btn-continue" disabled>Продолжить</button>
 
     <div class="footer">
         <a id="privacyLink">Политика конфиденциальности</a> · <a id="termsLink">Пользовательское соглашение</a>
-    </div>
-
-    <!-- Окно выбора оплаты -->
-    <div class="payment-modal-overlay" id="paymentOverlay">
-        <div class="payment-modal">
-            <h3>Выберите способ оплаты:</h3>
-            <div class="payment-methods">
-                <!-- Кнопка СБП (Platima) -->
-                <div class="payment-btn" id="btnSbp">
-                    <div class="pay-name">Оплатить СБП</div>
-                    <div class="pay-price" id="sbpPrice">0 ₽</div>
-                    <div class="pay-icon">📱</div>
-                </div>
-                <!-- Кнопка Карта (Platima) -->
-                <div class="payment-btn" id="btnCard">
-                    <div class="pay-name">Оплатить картой</div>
-                    <div class="pay-price" id="cardPrice">0 ₽</div>
-                    <div class="pay-icon">💳</div>
-                </div>
-                <!-- Кнопка Stars (заглушка) -->
-                <div class="payment-btn disabled">
-                    <div class="pay-name">Telegram Stars</div>
-                    <div class="pay-price" id="starsPrice">0 ⭐</div>
-                    <div class="pay-icon">⭐</div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- Модалки -->
@@ -168,10 +153,11 @@
             tg.setBackgroundColor('#121212');
         }
 
+        let allOffers = [];
+        let currentTab = 'uc';
         let selectedOfferId = null;
         let selectedPriceUsd = null;
         let selectedPriceRub = 0;
-        let selectedPriceStars = 0;
         let isPlayerValid = false;
         
         const productsContainer = document.getElementById('products');
@@ -179,7 +165,12 @@
         const checkBtn = document.getElementById('checkBtn');
         const nicknameStatus = document.getElementById('nicknameStatus');
         const submitBtn = document.getElementById('submitBtn');
-        const paymentOverlay = document.getElementById('paymentOverlay');
+        const tabUc = document.getElementById('tabUc');
+        const tabPrime = document.getElementById('tabPrime');
+
+        // Ссылки на картинки для товаров
+        const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; // Золотая монета
+        const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png"; // Корона
 
         const privacyModal = document.getElementById('privacyModal');
         const termsModal = document.getElementById('termsModal');
@@ -188,7 +179,6 @@
         document.getElementById('closePrivacy').onclick = () => privacyModal.classList.remove('active');
         document.getElementById('closeTerms').onclick = () => termsModal.classList.remove('active');
 
-        // НАЦЕНКА 5% и КУРС 83
         const MARKUP = 1.05;
         const USD_TO_RUB = 83.0;
 
@@ -200,16 +190,13 @@
             return Math.ceil(rub / 100) * 100 - 1;
         }
 
-        function getStars(priceUsd) {
-            return Math.ceil(parseFloat(priceUsd) * MARKUP * 50) + 1;
-        }
-
         async function loadCatalog() {
             try {
                 const response = await fetch('/api/catalog');
                 const data = await response.json();
                 if (data.ok && data.offers) {
-                    renderProducts(data.offers);
+                    allOffers = data.offers;
+                    renderProducts();
                 } else {
                     productsContainer.innerHTML = '<div class="loading">Ошибка загрузки товаров.</div>';
                 }
@@ -218,23 +205,48 @@
             }
         }
 
-        function renderProducts(offers) {
-            productsContainer.innerHTML = ''; 
-            offers.forEach(offer => {
-                const priceRub = getRetailRub(offer.price_usd);
-                const priceStars = getStars(offer.price_usd);
+        function switchTab(tab) {
+            currentTab = tab;
+            if (tab === 'uc') {
+                tabUc.classList.add('active');
+                tabPrime.classList.remove('active');
+            } else {
+                tabPrime.classList.add('active');
+                tabUc.classList.remove('active');
+            }
+            renderProducts();
+        }
 
+        function renderProducts() {
+            productsContainer.innerHTML = ''; 
+            
+            // Фильтруем товары в зависимости от вкладки
+            const filtered = allOffers.filter(offer => {
+                if (currentTab === 'uc') return offer.offer_id.includes('_uc');
+                return offer.offer_id.includes('prime');
+            });
+
+            if (filtered.length === 0) {
+                productsContainer.innerHTML = '<div class="loading">Нет доступных товаров.</div>';
+                return;
+            }
+
+            filtered.forEach(offer => {
+                const priceRub = getRetailRub(offer.price_usd);
+                
                 let displayName = offer.name;
                 if (displayName.includes("UC")) {
                     displayName = displayName.replace(/\s+/g, '');
                 }
 
+                const imgSrc = currentTab === 'uc' ? IMG_UC : IMG_PRIME;
+
                 const card = document.createElement('div');
-                card.className = 'product-card';
+                card.className = 'product-card animate-fade';
                 card.innerHTML = `
-                    <div class="uc-amount">${displayName}</div>
+                    <img src="${imgSrc}" class="product-img" alt="${displayName}">
+                    <div class="title">${displayName}</div>
                     <div class="price-rub">${priceRub} ₽</div>
-                    <div class="price-stars">≈ ${priceStars} ⭐</div>
                 `;
 
                 card.onclick = () => {
@@ -244,7 +256,6 @@
                     selectedOfferId = offer.offer_id;
                     selectedPriceUsd = (parseFloat(offer.price_usd) * MARKUP).toFixed(2);
                     selectedPriceRub = priceRub;
-                    selectedPriceStars = priceStars;
                     validateForm();
                 };
 
@@ -312,27 +323,12 @@
         submitBtn.onclick = () => {
             if (!selectedOfferId || !isPlayerValid) return;
             
-            // Обновляем цены в модалке
-            document.getElementById('sbpPrice').innerText = `${selectedPriceRub} ₽`;
-            document.getElementById('cardPrice').innerText = `${selectedPriceRub} ₽`;
-            document.getElementById('starsPrice').innerText = `${selectedPriceStars} ⭐`;
-            
-            // Показываем модалку
-            paymentOverlay.classList.add('active');
-        };
-
-        // Закрыть окно при клике вне его
-        paymentOverlay.onclick = (e) => {
-            if (e.target === paymentOverlay) paymentOverlay.classList.remove('active');
-        };
-
-        // Пока что при клике на СБП/Карту просто выдаем заглушку, 
-        // так как нам нужно создать бэкенд для Platima
-        document.getElementById('btnSbp').onclick = () => {
-            alert("Вы выбрали СБП. Для подключения реальной оплаты через Platima нужен бэкенд.");
-        };
-        document.getElementById('btnCard').onclick = () => {
-            alert("Вы выбрали Карту. Для подключения реальной оплаты через Platima нужен бэкенд.");
+            // Заглушка, пока Platima на модерации
+            if (tg) {
+                tg.showAlert(`Вы выбрали товар на ${selectedPriceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`);
+            } else {
+                alert(`Вы выбрали товар на ${selectedPriceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`);
+            }
         };
 
         loadCatalog();
