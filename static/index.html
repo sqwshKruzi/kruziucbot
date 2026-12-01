@@ -34,16 +34,22 @@
         .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #121212; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
 
         .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
-        /* Специальная сетка для Prime (две колонки) */
-        .prime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-        .prime-column { display: flex; flex-direction: column; gap: 12px; }
-        .prime-title { font-size: 14px; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 4px; text-transform: uppercase; }
+        .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .grid-column { display: flex; flex-direction: column; gap: 12px; }
+        .col-title { font-size: 13px; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 4px; text-transform: uppercase; }
 
         .product-card { background: var(--card-bg); backdrop-filter: blur(10px); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.1s, border-color 0.2s; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
         .product-card:active { transform: scale(0.97); }
         .product-card.selected { border-color: var(--accent); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
+        
         .product-image-area { height: 60px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; }
         .product-img { width: 40px; height: 40px; object-fit: contain; }
+        
+        /* Иконка информации */
+        .info-icon { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--accent); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; font-style: italic; cursor: help; z-index: 2; }
+        .info-tooltip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 140px; background: rgba(0,0,0,0.9); color: #fff; padding: 8px; border-radius: 8px; font-size: 11px; line-height: 1.3; text-align: center; border: 1px solid var(--accent); z-index: 10; display: none; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .info-icon:hover + .info-tooltip, .info-icon.active + .info-tooltip { display: block; }
+
         .product-info { padding: 12px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
         .product-card .title { font-size: 13px; font-weight: 800; margin-bottom: 4px; color: #fff; line-height: 1.2; }
         .product-card .price-rub { font-size: 16px; font-weight: 900; color: var(--accent); }
@@ -99,25 +105,22 @@
         <button class="tab-btn" id="tabPrime" onclick="switchTab('prime')">Prime</button>
         <button class="tab-btn" id="tabWow" onclick="switchTab('wow')">WOW</button>
         <button class="tab-btn" id="tabPack" onclick="switchTab('pack')">Наборы</button>
+        <button class="tab-btn" id="tabPass" onclick="switchTab('pass')">Royal Pass</button>
     </div>
 
     <div id="packWarning" class="pack-warning" style="display:none;">
         ⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.
     </div>
 
-    <!-- Контейнер для обычной сетки -->
+    <!-- Обычная сетка -->
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
     </div>
 
-    <!-- Контейнер для сетки Prime (с колонками) -->
-    <div class="prime-grid" id="primeProducts" style="display:none;">
-        <div class="prime-column" id="primeRegularColumn">
-            <div class="prime-title">Prime</div>
-        </div>
-        <div class="prime-column" id="primePlusColumn">
-            <div class="prime-title">Prime Plus</div>
-        </div>
+    <!-- Двойная сетка для Prime и Наборов -->
+    <div class="dual-grid" id="dualProducts" style="display:none;">
+        <div class="grid-column" id="leftColumn"></div>
+        <div class="grid-column" id="rightColumn"></div>
     </div>
 
     <div class="form-wrapper">
@@ -167,20 +170,27 @@
         let isPlayerValid = false;
         
         const productsContainer = document.getElementById('products');
-        const primeContainer = document.getElementById('primeProducts');
-        const primeRegularCol = document.getElementById('primeRegularColumn');
-        const primePlusCol = document.getElementById('primePlusColumn');
+        const dualContainer = document.getElementById('dualProducts');
+        const leftColumn = document.getElementById('leftColumn');
+        const rightColumn = document.getElementById('rightColumn');
         const playerIdInput = document.getElementById('playerId');
         const checkBtn = document.getElementById('checkBtn');
         const nicknameStatus = document.getElementById('nicknameStatus');
         const submitBtn = document.getElementById('submitBtn');
         const packWarning = document.getElementById('packWarning');
-        const tabs = { uc: document.getElementById('tabUc'), prime: document.getElementById('tabPrime'), wow: document.getElementById('tabWow'), pack: document.getElementById('tabPack') };
+        const tabs = { 
+            uc: document.getElementById('tabUc'), 
+            prime: document.getElementById('tabPrime'), 
+            wow: document.getElementById('tabWow'), 
+            pack: document.getElementById('tabPack'),
+            pass: document.getElementById('tabPass')
+        };
 
         const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; 
         const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png";
         const IMG_WOW = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
         const IMG_PACK = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
+        const IMG_PASS = "https://cdn-icons-png.flaticon.com/512/3135/3135679.png";
 
         const privacyModal = document.getElementById('privacyModal');
         const termsModal = document.getElementById('termsModal');
@@ -200,6 +210,16 @@
             return Math.ceil(rub / 100) * 100 - 1;
         }
 
+        // Описания для наборов
+        const packDescriptions = {
+            'first_purchase_pack': 'Включает 60 UC, а также бонусные предметы для новичков. Доступен только один раз.',
+            'upgradable_firearm_materials_pack': 'Набор материалов для улучшения оружия. Поможет быстрее прокачать ваше снаряжение.',
+            'mythic_emblem_pack': 'Набор мифических эмблем для получения редких наград.',
+            'weekly_deal_pack_1': 'Еженедельный набор с выгодными предметами и UC. Обновляется каждую неделю.',
+            'weekly_deal_pack_2': 'Улучшенный еженедельный набор с увеличенным количеством наград.',
+            'weekly_mythic_emblem_value_pack': 'Еженедельный набор с мифическими эмблемами по выгодной цене.'
+        };
+
         async function loadCatalog() {
             try {
                 const response = await fetch('/api/catalog');
@@ -216,17 +236,32 @@
             renderProducts();
         }
 
-        // Функция создания карточки
-        function createCard(offer, isSmall = false) {
+        function createCard(offer) {
             const priceRub = getRetailRub(offer.price_usd);
             let displayName = offer.name;
             if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
-            const imgSrc = currentTab === 'uc' ? IMG_UC : (currentTab === 'prime' ? IMG_PRIME : (currentTab === 'wow' ? IMG_WOW : IMG_PACK));
+            
+            let imgSrc = IMG_UC;
+            if (currentTab === 'prime') imgSrc = IMG_PRIME;
+            if (currentTab === 'wow') imgSrc = IMG_WOW;
+            if (currentTab === 'pack') imgSrc = IMG_PACK;
+            if (currentTab === 'pass') imgSrc = IMG_PASS;
+
+            const desc = packDescriptions[offer.offer_id] || "";
 
             const card = document.createElement('div');
             card.className = 'product-card animate-fade';
+            
+            const infoHtml = desc ? `
+                <div class="info-icon" onclick="event.stopPropagation(); this.classList.toggle('active');">i</div>
+                <div class="info-tooltip">${desc}</div>
+            ` : '';
+
             card.innerHTML = `
-                <div class="product-image-area"><img src="${imgSrc}" class="product-img" alt="${displayName}"></div>
+                <div class="product-image-area">
+                    ${infoHtml}
+                    <img src="${imgSrc}" class="product-img" alt="${displayName}">
+                </div>
                 <div class="product-info"><div><div class="title">${displayName}</div><div class="price-rub">${priceRub} ₽</div></div></div>
                 <div class="btn-select">Выбрать</div>
             `;
@@ -244,48 +279,56 @@
 
         function renderProducts() {
             productsContainer.innerHTML = ''; 
-            primeRegularCol.innerHTML = '<div class="prime-title">Prime</div>';
-            primePlusCol.innerHTML = '<div class="prime-title">Prime Plus</div>';
+            leftColumn.innerHTML = '';
+            rightColumn.innerHTML = '';
 
-            // Если вкладка Prime, показываем специальную сетку
+            // ЛОГИКА ДЛЯ PRIME
             if (currentTab === 'prime') {
                 productsContainer.style.display = 'none';
-                primeContainer.style.display = 'grid';
-                packWarning.style.display = 'none';
+                dualContainer.style.display = 'grid';
+                leftColumn.innerHTML = '<div class="col-title">Prime</div>';
+                rightColumn.innerHTML = '<div class="col-title">Prime Plus</div>';
 
                 const primeOffers = allOffers.filter(offer => offer.offer_id.includes('prime'));
-                
-                // Сортируем: сначала 1, 6, 12 месяцев
                 primeOffers.sort((a, b) => {
-                    const getMonths = (id) => {
-                        if (id.includes('1_month')) return 1;
-                        if (id.includes('6_months')) return 6;
-                        if (id.includes('12_months')) return 12;
-                        return 0;
-                    };
+                    const getMonths = (id) => id.includes('1_month') ? 1 : (id.includes('6_months') ? 6 : 12);
                     return getMonths(a.offer_id) - getMonths(b.offer_id);
                 });
 
                 primeOffers.forEach(offer => {
-                    const card = createCard(offer, true);
-                    if (offer.offer_id.includes('prime_plus')) {
-                        primePlusCol.appendChild(card);
-                    } else {
-                        primeRegularCol.appendChild(card);
-                    }
+                    const card = createCard(offer);
+                    if (offer.offer_id.includes('prime_plus')) rightColumn.appendChild(card);
+                    else leftColumn.appendChild(card);
                 });
                 return;
             }
 
-            // Для остальных вкладок показываем обычную сетку
+            // ЛОГИКА ДЛЯ НАБОРОВ
+            if (currentTab === 'pack') {
+                productsContainer.style.display = 'none';
+                dualContainer.style.display = 'grid';
+                leftColumn.innerHTML = '<div class="col-title">Одиночные</div>';
+                rightColumn.innerHTML = '<div class="col-title">Еженедельные</div>';
+
+                const packOffers = allOffers.filter(offer => offer.offer_id.includes('pack') && !offer.offer_id.includes('elite_pass'));
+                
+                packOffers.forEach(offer => {
+                    const card = createCard(offer);
+                    if (offer.offer_id.includes('weekly')) rightColumn.appendChild(card);
+                    else leftColumn.appendChild(card);
+                });
+                return;
+            }
+
+            // ЛОГИКА ДЛЯ ОСТАЛЬНЫХ (UC, WOW, PASS)
             productsContainer.style.display = 'grid';
-            primeContainer.style.display = 'none';
+            dualContainer.style.display = 'none';
 
             const filtered = allOffers.filter(offer => {
                 const id = offer.offer_id;
                 if (currentTab === 'uc') return id.includes('_uc');
                 if (currentTab === 'wow') return id.includes('wow');
-                if (currentTab === 'pack') return id.includes('pack') || id.includes('elite_pass') || id.includes('first_purchase');
+                if (currentTab === 'pass') return id.includes('elite_pass');
                 return false;
             });
 
