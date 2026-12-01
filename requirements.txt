@@ -4,3 +4,4 @@ uvicorn[standart]
 httpx
 sqlalchemy
 asyncpg
+greenlet
