@@ -36,6 +36,8 @@
         .tab-btn { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: var(--text-muted); padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; backdrop-filter: blur(5px); }
         .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #121212; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
 
+        .pack-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 13px; color: #fbbf24; line-height: 1.4; animation: fadeIn 0.3s ease-out; }
+
         .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
         .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
         .grid-column { display: flex; flex-direction: column; gap: 12px; }
@@ -85,12 +87,8 @@
 
         .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); font-weight: 600; }
         
-        /* Убираем стрелочки у input */
         input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
-        }
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         input[type=number] { -moz-appearance: textfield; }
 
         .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -138,6 +136,10 @@
         <button class="tab-btn" id="tabPass" onclick="switchTab('pass')">Royal Pass</button>
     </div>
 
+    <div id="packWarning" class="pack-warning" style="display:none;">
+        ⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.
+    </div>
+
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
     </div>
@@ -166,13 +168,12 @@
         </div>
     </div>
 
-    <!-- Модальное окно оформления (выезжает снизу) -->
+    <!-- Модальное окно оформления -->
     <div class="checkout-modal" id="checkoutModal">
         <div class="checkout-content">
             <button class="modal-close" onclick="closeCheckout()">&times;</button>
             <div class="checkout-title">Оформление заказа</div>
             
-            <!-- Блок Ваш заказ -->
             <div class="order-summary">
                 <img src="" id="modalOrderImg" class="order-img" alt="Товар">
                 <div class="order-info">
@@ -181,7 +182,6 @@
                 </div>
             </div>
 
-            <!-- Блок ввода ID -->
             <label class="input-label">Ваш ID:</label>
             <div class="input-row">
                 <input type="number" id="playerId" class="custom-input" placeholder="Введите Player ID">
@@ -189,7 +189,6 @@
             </div>
             <div id="nicknameStatus"></div>
 
-            <!-- Способы оплаты -->
             <div class="payment-methods disabled" id="paymentMethods">
                 <button class="pay-btn" onclick="payAlert()">
                     <span>Оплатить СБП</span>
@@ -244,6 +243,7 @@
         const cartPanel = document.getElementById('floatingCart');
         const cartImg = document.getElementById('cartImg');
         const cartPrice = document.getElementById('cartPrice');
+        const packWarning = document.getElementById('packWarning');
         
         const checkoutModal = document.getElementById('checkoutModal');
         const playerIdInput = document.getElementById('playerId');
@@ -300,6 +300,7 @@
         function switchTab(tab) {
             currentTab = tab;
             Object.keys(tabs).forEach(k => { if (k === tab) tabs[k].classList.add('active'); else tabs[k].classList.remove('active'); });
+            packWarning.style.display = (tab === 'pack') ? 'block' : 'none'; // Показываем предупреждение только на вкладке Наборы
             renderProducts();
         }
 
@@ -352,17 +353,14 @@
                 img: img
             };
 
-            // Обновляем плавающую панель
             cartImg.src = img;
             cartPrice.innerText = `${price} ₽`;
             cartPanel.classList.add('active');
             
-            // Обновляем данные в модальном окне
             document.getElementById('modalOrderImg').src = img;
             document.getElementById('modalOrderName').innerText = name;
             document.getElementById('modalOrderPrice').innerText = `${price} ₽`;
 
-            // Сбрасываем ID и скрываем оплату
             isPlayerValid = false;
             nicknameStatus.textContent = "";
             paymentMethods.classList.add('disabled');
@@ -410,7 +408,7 @@
             if (currentTab === 'pack') {
                 productsContainer.style.display = 'none';
                 dualContainer.style.display = 'grid';
-                leftColumn.innerHTML = '<div class="col-title">Одиночные</div>';
+                leftColumn.innerHTML = '<div class="col-title">Одноразовые</div>'; // Изменено здесь
                 rightColumn.innerHTML = '<div class="col-title">Еженедельные</div>';
                 const packOffers = allOffers.filter(offer => offer.offer_id.includes('pack') && !offer.offer_id.includes('elite_pass'));
                 packOffers.forEach(offer => {
@@ -445,7 +443,7 @@
                 const result = await response.json();
                 if (result.ok) {
                     nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
-                    paymentMethods.classList.remove('disabled'); // Активируем кнопки оплаты
+                    paymentMethods.classList.remove('disabled');
                 } else {
                     nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
                 }
