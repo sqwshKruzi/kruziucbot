@@ -22,7 +22,6 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 # --- НАСТРОЙКА БАЗЫ ДАННЫХ ---
 if DATABASE_URL:
-    # Принудительно меняем протокол на asyncpg
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
     elif DATABASE_URL.startswith("postgresql://"):
@@ -105,7 +104,8 @@ async def get_catalog():
             allowed_offers = []
             for offer in data["offers"]:
                 offer_id = offer.get("offer_id", "")
-                if "_uc" in offer_id or "prime" in offer_id:
+                # ДОБАВЛЕНА ПРОВЕРКА НА WOW
+                if "_uc" in offer_id or "prime" in offer_id or "wow" in offer_id:
                     allowed_offers.append(offer)
             data["offers"] = allowed_offers
         return data
