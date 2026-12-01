@@ -6,6 +6,10 @@ import logging
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy import Column, String, Integer, DateTime, select
+from datetime import datetime
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -14,9 +18,68 @@ app = FastAPI()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-pending_orders = {}
+# --- НАСТРОЙКА БАЗЫ ДАННЫХ ---
+# Render дает URL, начинающийся с postgres://, а asyncpg требует postgresql+asyncpg://
+if DATABASE_URL:
+    if DATABASE_URL.startswith("postgres://"):
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+    
+    engine = create_async_engine(DATABASE_URL, echo=False)
+    async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    Base = declarative_base()
 
+    class Order(Base):
+        __tablename__ = "orders"
+        id = Column(Integer, primary_key=True, autoincrement=True)
+        payload_id = Column(String, unique=True, index=True) # Для Idempotency
+        offer_id = Column(String)
+        player_id = Column(String)
+        status = Column(String, default="pending")
+        created_at = Column(DateTime, default=datetime.utcnow)
+
+    @app.on_event("startup")
+    async def startup():
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("База данных подключена и таблицы созданы.")
+else:
+    logger.warning("DATABASE_URL не задан. Заказы будут храниться только в памяти.")
+    async_session = None
+    pending_orders = {}
+
+# --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+async def save_order(payload_id, offer_id, player_id):
+    if async_session:
+        async with async_session() as session:
+            new_order = Order(payload_id=payload_id, offer_id=offer_id, player_id=player_id)
+            session.add(new_order)
+            await session.commit()
+    else:
+        pending_orders[payload_id] = {"offer_id": offer_id, "player_id": player_id}
+
+async def get_order(payload_id):
+    if async_session:
+        async with async_session() as session:
+            result = await session.execute(select(Order).where(Order.payload_id == payload_id))
+            order = result.scalar_one_or_none()
+            if order:
+                return {"offer_id": order.offer_id, "player_id": order.player_id}
+            return None
+    else:
+        return pending_orders.get(payload_id)
+
+async def update_order_status(payload_id, status):
+    if async_session:
+        async with async_session() as session:
+            result = await session.execute(select(Order).where(Order.payload_id == payload_id))
+            order = result.scalar_one_or_none()
+            if order:
+                order.status = status
+                await session.commit()
+
+# --- ЭНДПОИНТЫ ---
 @app.get("/health")
 async def health(): 
     return {"status": "ok"}
@@ -43,7 +106,6 @@ async def get_catalog():
                 if "_uc" in offer_id or "prime" in offer_id:
                     allowed_offers.append(offer)
             data["offers"] = allowed_offers
-            
         return data
     except httpx.HTTPStatusError as error:
         raise HTTPException(status_code=502, detail=f"FazerCards HTTP {error.response.status_code}")
@@ -61,18 +123,9 @@ async def validate_player(request: Request):
     if not player_id:
         raise HTTPException(status_code=400, detail="Missing player_id")
 
-    if not FAZERCARDS_API_KEY:
-        raise HTTPException(status_code=500, detail="FAZERCARDS_API_KEY missing")
-
     url = "https://api.fzr.cards/api/v2/topups/validate-id"
-    headers = {
-        "X-API-Key": FAZERCARDS_API_KEY,
-        "Accept": "application/json"
-    }
-    payload = {
-        "category_id": "pubg_mobile",
-        "fields": {"player_id": player_id}
-    }
+    headers = {"X-API-Key": FAZERCARDS_API_KEY, "Accept": "application/json"}
+    payload = {"category_id": "pubg_mobile", "fields": {"player_id": player_id}}
 
     try:
         async with httpx.AsyncClient() as client:
@@ -80,32 +133,22 @@ async def validate_player(request: Request):
             response.raise_for_status()
             result = response.json()
             
-            # ЛОГИРУЕМ ПОЛНЫЙ ОТВЕТ ОТ FAZERCARDS
-            logger.info(f"Ответ от FazerCards (validate-id): {result}")
-            
             if result.get("ok"):
-                # Пробуем найти никнейм в разных возможных полях
                 nickname = (
-                    result.get("nickname") or 
-                    result.get("name") or 
-                    result.get("player_name") or
-                    result.get("data", {}).get("nickname") or
-                    result.get("data", {}).get("name") or
-                    result.get("result", {}).get("nickname") or
+                    result.get("nickname") or result.get("name") or 
+                    result.get("player_name") or result.get("data", {}).get("nickname") or
+                    result.get("data", {}).get("name") or result.get("result", {}).get("nickname") or
                     result.get("result", {}).get("name")
                 )
                 return JSONResponse(content={"ok": True, "nickname": nickname})
             else:
                 return JSONResponse(content={"ok": False, "error": result.get("error", "ID не найден")}, status_code=400)
-
     except httpx.HTTPStatusError as e:
-        logger.error(f"Validate ID error: {e.response.text}")
         if e.response.status_code == 400:
             return JSONResponse(content={"ok": False, "error": "Неверный ID или игрок не найден"}, status_code=400)
         raise HTTPException(status_code=502, detail=f"Validation error: {e.response.status_code}")
     except httpx.RequestError:
         raise HTTPException(status_code=502, detail="Connection error")
-
 
 @app.post("/api/create-invoice")
 async def create_invoice(request: Request):
@@ -119,30 +162,21 @@ async def create_invoice(request: Request):
     price_usd = data.get("price_usd")
 
     if not offer_id or not player_id or not price_usd:
-        raise HTTPException(status_code=400, detail="Missing offer_id, player_id or price_usd")
-
-    if not BOT_TOKEN:
-        raise HTTPException(status_code=500, detail="BOT_TOKEN is missing in environment variables")
+        raise HTTPException(status_code=400, detail="Missing fields")
 
     stars_amount = int(float(price_usd) * 50) + 1 
-
     title = f"Пополнение {offer_id.split('_')[0]} UC"
     description = f"Пополнение PUBG Mobile. Player ID: {player_id}"
     
     payload_id = str(uuid.uuid4())
     
-    pending_orders[payload_id] = {
-        "offer_id": offer_id,
-        "player_id": player_id
-    }
+    # Сохраняем в БД перед созданием счёта
+    await save_order(payload_id, offer_id, player_id)
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/createInvoiceLink"
     payload = {
-        "title": title,
-        "description": description,
-        "payload": payload_id, 
-        "provider_token": "", 
-        "currency": "XTR",    
+        "title": title, "description": description, "payload": payload_id, 
+        "provider_token": "", "currency": "XTR",    
         "prices": [{"label": title, "amount": stars_amount}]
     }
 
@@ -151,19 +185,12 @@ async def create_invoice(request: Request):
             response = await client.post(url, json=payload, timeout=10.0)
             response.raise_for_status()
             result = response.json()
-            
             if not result.get("ok"):
-                logger.error(f"Telegram API Error: {result}")
                 raise HTTPException(status_code=500, detail=f"Telegram API Error: {result}")
-                
-            invoice_link = result.get("result")
-            return JSONResponse(content={"ok": True, "invoice_link": invoice_link, "stars": stars_amount})
-            
+            return JSONResponse(content={"ok": True, "invoice_link": result.get("result"), "stars": stars_amount})
     except httpx.HTTPStatusError as e:
-        logger.error(f"Telegram HTTP Error: {e.response.text}")
         raise HTTPException(status_code=502, detail=f"Telegram HTTP Error: {e.response.text}")
-    except httpx.RequestError as e:
-        logger.error(f"Telegram connection error: {e}")
+    except httpx.RequestError:
         raise HTTPException(status_code=502, detail="Telegram connection error")
 
 @app.post("/api/webhook")
@@ -186,10 +213,11 @@ async def telegram_webhook(request: Request):
         payment = update["message"]["successful_payment"]
         payload_id = payment.get("invoice_payload")
         
-        order_data = pending_orders.pop(payload_id, None)
+        # Берем заказ из БД
+        order_data = await get_order(payload_id)
         
         if not order_data:
-            logger.error(f"Заказ не найден в памяти: {payload_id}")
+            logger.error(f"Заказ не найден в БД: {payload_id}")
             return {"ok": True}
 
         offer_id = order_data["offer_id"]
@@ -201,9 +229,8 @@ async def telegram_webhook(request: Request):
         headers = {
             "X-API-Key": FAZERCARDS_API_KEY,
             "Accept": "application/json",
-            "Idempotency-Key": payload_id
+            "Idempotency-Key": payload_id # ID из БД
         }
-        
         fz_payload = {
             "category_id": "pubg_mobile_auto",
             "offer_id": offer_id,
@@ -217,20 +244,23 @@ async def telegram_webhook(request: Request):
                 logger.info(f"Ответ от FazerCards: {fz_result}")
                 
                 chat_id = update["message"]["chat"]["id"]
-                
                 status = fz_result.get("status", "unknown")
                 order_id = fz_result.get("order_id", "N/A")
                 
                 if fz_response.status_code == 200 and fz_result.get("ok"):
                     if status == "processing":
                         msg = f"✅ Оплата получена!\n\nЗаказ №{order_id} создан.\nПакет: {offer_id.split('_')[0]} UC\nPlayer ID: {player_id}\n\n⏳ UC придут в течение 1-5 минут."
+                        await update_order_status(payload_id, "processing")
                     elif status == "refund":
                         msg = f"⚠️ Оплата получена, но заказ №{order_id} был возвращён поставщиком. Возможно, указан неверный Player ID. Напиши в поддержку."
+                        await update_order_status(payload_id, "refund")
                     else:
                         msg = f"✅ Оплата получена!\nЗаказ №{order_id} создан. Статус: {status}"
+                        await update_order_status(payload_id, status)
                 else:
                     msg = "⚠️ Оплата получена, но произошла ошибка при создании заказа. Обратитесь в поддержку."
                     logger.error(f"Ошибка FazerCards: {fz_result}")
+                    await update_order_status(payload_id, "error")
                 
                 tg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
                 await client.post(tg_url, json={"chat_id": chat_id, "text": msg})
