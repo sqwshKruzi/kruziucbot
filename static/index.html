@@ -70,26 +70,43 @@
         .btn-buy { background: var(--green-accent); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4); }
 
         /* Модальное окно оформления */
-        .checkout-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px; }
+        .checkout-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: flex-end; z-index: 1000; padding: 0; }
         .checkout-modal.active { display: flex; }
-        .checkout-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; width: 100%; max-width: 400px; padding: 24px; position: relative; animation: fadeIn 0.3s ease-out; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        .checkout-content { background: var(--card-bg); border-top-left-radius: 20px; border-top-right-radius: 20px; border-top: 1px solid var(--border-color); width: 100%; max-width: 500px; padding: 24px 20px 32px 20px; position: relative; animation: slideUp 0.3s ease-out; box-shadow: 0 -10px 40px rgba(0,0,0,0.5); }
         .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
-        .checkout-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; text-align: center; }
+        .checkout-title { font-size: 18px; font-weight: 800; margin-bottom: 16px; text-align: left; }
         
-        .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); }
-        .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+        /* Блок заказа */
+        .order-summary { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border-color); }
+        .order-img { width: 40px; height: 40px; object-fit: contain; }
+        .order-info { display: flex; flex-direction: column; }
+        .order-name { font-size: 14px; font-weight: 600; color: #fff; }
+        .order-price { font-size: 16px; font-weight: 800; color: var(--accent); }
+
+        .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); font-weight: 600; }
+        
+        /* Убираем стрелочки у input */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] { -moz-appearance: textfield; }
+
+        .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
         .custom-input { flex: 1; background-color: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.2s; }
         .custom-input:focus { border-color: var(--accent); }
         .btn-check { background-color: rgba(255,255,255,0.1); border: 1px solid var(--border-color); color: var(--accent); padding: 14px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
         .btn-check:disabled { opacity: 0.5; }
         
-        #nicknameStatus { font-size: 13px; min-height: 20px; margin-bottom: 16px; text-align: center; }
+        #nicknameStatus { font-size: 13px; min-height: 20px; margin-bottom: 16px; text-align: left; }
         .status-success { color: #4ade80; text-shadow: 0 1px 2px #000; }
         .status-error { color: #f87171; text-shadow: 0 1px 2px #000; }
 
-        .payment-methods { display: none; flex-direction: column; gap: 10px; }
-        .payment-methods.active { display: flex; }
-        .pay-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); padding: 14px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+        .payment-methods { display: flex; flex-direction: column; gap: 10px; transition: opacity 0.3s; }
+        .payment-methods.disabled { opacity: 0.4; pointer-events: none; filter: grayscale(1); }
+        
+        .pay-btn { background: rgba(255,255,255,0.08); border: 1px solid var(--border-color); padding: 14px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
         .pay-btn:active { background: rgba(255,255,255,0.15); }
         .pay-icon { font-size: 18px; }
 
@@ -149,21 +166,31 @@
         </div>
     </div>
 
-    <!-- Модальное окно ввода ID и оплаты -->
+    <!-- Модальное окно оформления (выезжает снизу) -->
     <div class="checkout-modal" id="checkoutModal">
         <div class="checkout-content">
             <button class="modal-close" onclick="closeCheckout()">&times;</button>
             <div class="checkout-title">Оформление заказа</div>
             
-            <label class="input-label">Твой Player ID</label>
+            <!-- Блок Ваш заказ -->
+            <div class="order-summary">
+                <img src="" id="modalOrderImg" class="order-img" alt="Товар">
+                <div class="order-info">
+                    <div class="order-name" id="modalOrderName">Название</div>
+                    <div class="order-price" id="modalOrderPrice">0 ₽</div>
+                </div>
+            </div>
+
+            <!-- Блок ввода ID -->
+            <label class="input-label">Ваш ID:</label>
             <div class="input-row">
-                <input type="number" id="playerId" class="custom-input" placeholder="Введи ID">
+                <input type="number" id="playerId" class="custom-input" placeholder="Введите Player ID">
                 <button id="checkBtn" class="btn-check">Проверить</button>
             </div>
             <div id="nicknameStatus"></div>
 
-            <div class="payment-methods" id="paymentMethods">
-                <div style="text-align:center; font-size:13px; color:var(--text-muted); margin-bottom:8px;">Выберите способ оплаты:</div>
+            <!-- Способы оплаты -->
+            <div class="payment-methods disabled" id="paymentMethods">
                 <button class="pay-btn" onclick="payAlert()">
                     <span>Оплатить СБП</span>
                     <span class="pay-icon">📱</span>
@@ -172,13 +199,17 @@
                     <span>Оплатить картой</span>
                     <span class="pay-icon">💳</span>
                 </button>
+                <button class="pay-btn" onclick="payAlert()">
+                    <span>Оплатить криптой</span>
+                    <span class="pay-icon">🪙</span>
+                </button>
             </div>
         </div>
     </div>
 
     <!-- Модалки политики -->
-    <div class="checkout-modal" id="privacyModal">
-        <div class="checkout-content" style="max-height: 80vh; overflow-y: auto;">
+    <div class="checkout-modal" id="privacyModal" style="align-items:center;">
+        <div class="checkout-content" style="border-radius: 20px; max-height: 80vh; overflow-y: auto;">
             <button class="modal-close" onclick="document.getElementById('privacyModal').classList.remove('active')">&times;</button>
             <h3>Политика конфиденциальности</h3>
             <p style="font-size:13px; margin-top:12px; color:#ccc; line-height:1.5;">1. Мы собираем только ваш Player ID и историю заказов для выполнения пополнения и поддержки.</p>
@@ -187,8 +218,8 @@
         </div>
     </div>
 
-    <div class="checkout-modal" id="termsModal">
-        <div class="checkout-content" style="max-height: 80vh; overflow-y: auto;">
+    <div class="checkout-modal" id="termsModal" style="align-items:center;">
+        <div class="checkout-content" style="border-radius: 20px; max-height: 80vh; overflow-y: auto;">
             <button class="modal-close" onclick="document.getElementById('termsModal').classList.remove('active')">&times;</button>
             <h3>Пользовательское соглашение</h3>
             <p style="font-size:13px; margin-top:12px; color:#ccc; line-height:1.5;">1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
@@ -202,7 +233,7 @@
 
         let allOffers = [];
         let currentTab = 'uc';
-        let selectedOffer = null; // Храним весь объект товара
+        let selectedOffer = null;
         let isPlayerValid = false;
         
         const productsContainer = document.getElementById('products');
@@ -228,7 +259,6 @@
             pass: document.getElementById('tabPass')
         };
 
-        // Ссылки на картинки
         const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; 
         const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png";
         const IMG_WOW = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
@@ -311,9 +341,7 @@
         }
 
         function selectProduct(offer, name, price, img, cardElement) {
-            // Убираем выделение со всех
             document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
-            // Выделяем текущий
             cardElement.classList.add('selected');
 
             selectedOffer = {
@@ -329,10 +357,15 @@
             cartPrice.innerText = `${price} ₽`;
             cartPanel.classList.add('active');
             
-            // Сбрасываем проверку ID при выборе нового товара
+            // Обновляем данные в модальном окне
+            document.getElementById('modalOrderImg').src = img;
+            document.getElementById('modalOrderName').innerText = name;
+            document.getElementById('modalOrderPrice').innerText = `${price} ₽`;
+
+            // Сбрасываем ID и скрываем оплату
             isPlayerValid = false;
             nicknameStatus.textContent = "";
-            paymentMethods.classList.remove('active');
+            paymentMethods.classList.add('disabled');
         }
 
         function clearSelection() {
@@ -403,7 +436,7 @@
         checkBtn.onclick = async () => {
             const playerId = playerIdInput.value.trim();
             if (!/^\d{6,15}$/.test(playerId)) {
-                nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.remove('active'); return;
+                nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled'); return;
             }
             checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
 
@@ -412,12 +445,12 @@
                 const result = await response.json();
                 if (result.ok) {
                     nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
-                    paymentMethods.classList.add('active'); // Показываем кнопки оплаты
+                    paymentMethods.classList.remove('disabled'); // Активируем кнопки оплаты
                 } else {
-                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.remove('active');
+                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
                 }
             } catch (error) {
-                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.remove('active');
+                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
             } finally {
                 checkBtn.disabled = false; checkBtn.textContent = "Проверить";
             }
@@ -426,12 +459,12 @@
         playerIdInput.addEventListener('input', () => { 
             isPlayerValid = false; 
             nicknameStatus.textContent = ""; 
-            paymentMethods.classList.remove('active');
+            paymentMethods.classList.add('disabled');
         });
 
         function payAlert() {
             if (!isPlayerValid) return;
-            const msg = `Вы выбрали: ${selectedOffer.name} за ${selectedOffer.priceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
+            const msg = `Вы выбрали: ${selectedOffer.name} за ${selectedOffer.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
             if (tg) tg.showAlert(msg); else alert(msg);
         }
 
