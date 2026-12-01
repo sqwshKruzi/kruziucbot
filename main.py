@@ -21,8 +21,8 @@ FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 # --- НАСТРОЙКА БАЗЫ ДАННЫХ ---
-# Render дает URL, начинающийся с postgres://, а asyncpg требует postgresql+asyncpg://
 if DATABASE_URL:
+    # Render выдает URL, начинающийся с postgres://, а asyncpg требует postgresql+asyncpg://
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
     
@@ -33,7 +33,7 @@ if DATABASE_URL:
     class Order(Base):
         __tablename__ = "orders"
         id = Column(Integer, primary_key=True, autoincrement=True)
-        payload_id = Column(String, unique=True, index=True) # Для Idempotency
+        payload_id = Column(String, unique=True, index=True)
         offer_id = Column(String)
         player_id = Column(String)
         status = Column(String, default="pending")
@@ -170,7 +170,6 @@ async def create_invoice(request: Request):
     
     payload_id = str(uuid.uuid4())
     
-    # Сохраняем в БД перед созданием счёта
     await save_order(payload_id, offer_id, player_id)
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/createInvoiceLink"
@@ -213,7 +212,6 @@ async def telegram_webhook(request: Request):
         payment = update["message"]["successful_payment"]
         payload_id = payment.get("invoice_payload")
         
-        # Берем заказ из БД
         order_data = await get_order(payload_id)
         
         if not order_data:
@@ -229,7 +227,7 @@ async def telegram_webhook(request: Request):
         headers = {
             "X-API-Key": FAZERCARDS_API_KEY,
             "Accept": "application/json",
-            "Idempotency-Key": payload_id # ID из БД
+            "Idempotency-Key": payload_id
         }
         fz_payload = {
             "category_id": "pubg_mobile_auto",
@@ -270,4 +268,5 @@ async def telegram_webhook(request: Request):
 
     return {"ok": True}
 
+# ВАЖНО: Эта строка должна быть в самом конце!
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
