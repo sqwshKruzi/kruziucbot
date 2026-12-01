@@ -23,8 +23,10 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 # --- НАСТРОЙКА БАЗЫ ДАННЫХ ---
 if DATABASE_URL:
     # Render выдает URL, начинающийся с postgres://, а asyncpg требует postgresql+asyncpg://
-    if DATABASE_URL.startswith("postgres://"):
-        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
     
     engine = create_async_engine(DATABASE_URL, echo=False)
     async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
