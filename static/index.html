@@ -34,15 +34,20 @@
         .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #121212; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
 
         .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+        /* Специальная сетка для Prime (две колонки) */
+        .prime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .prime-column { display: flex; flex-direction: column; gap: 12px; }
+        .prime-title { font-size: 14px; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 4px; text-transform: uppercase; }
+
         .product-card { background: var(--card-bg); backdrop-filter: blur(10px); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.1s, border-color 0.2s; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
         .product-card:active { transform: scale(0.97); }
         .product-card.selected { border-color: var(--accent); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
-        .product-image-area { height: 80px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; }
-        .product-img { width: 50px; height: 50px; object-fit: contain; }
+        .product-image-area { height: 60px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; }
+        .product-img { width: 40px; height: 40px; object-fit: contain; }
         .product-info { padding: 12px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-        .product-card .title { font-size: 14px; font-weight: 800; margin-bottom: 4px; color: #fff; line-height: 1.2; }
-        .product-card .price-rub { font-size: 18px; font-weight: 900; color: var(--accent); }
-        .btn-select { background: linear-gradient(90deg, #ff007f 0%, #ff8a00 100%); color: white; border: none; padding: 8px; font-size: 13px; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
+        .product-card .title { font-size: 13px; font-weight: 800; margin-bottom: 4px; color: #fff; line-height: 1.2; }
+        .product-card .price-rub { font-size: 16px; font-weight: 900; color: var(--accent); }
+        .btn-select { background: linear-gradient(90deg, #ff007f 0%, #ff8a00 100%); color: white; border: none; padding: 6px; font-size: 12px; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
 
         .form-wrapper { background: rgba(0,0,0,0.5); backdrop-filter: blur(15px); padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 24px; animation: fadeIn 0.7s ease-out; }
         .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); }
@@ -100,8 +105,19 @@
         ⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.
     </div>
 
+    <!-- Контейнер для обычной сетки -->
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
+    </div>
+
+    <!-- Контейнер для сетки Prime (с колонками) -->
+    <div class="prime-grid" id="primeProducts" style="display:none;">
+        <div class="prime-column" id="primeRegularColumn">
+            <div class="prime-title">Prime</div>
+        </div>
+        <div class="prime-column" id="primePlusColumn">
+            <div class="prime-title">Prime Plus</div>
+        </div>
     </div>
 
     <div class="form-wrapper">
@@ -151,6 +167,9 @@
         let isPlayerValid = false;
         
         const productsContainer = document.getElementById('products');
+        const primeContainer = document.getElementById('primeProducts');
+        const primeRegularCol = document.getElementById('primeRegularColumn');
+        const primePlusCol = document.getElementById('primePlusColumn');
         const playerIdInput = document.getElementById('playerId');
         const checkBtn = document.getElementById('checkBtn');
         const nicknameStatus = document.getElementById('nicknameStatus');
@@ -197,44 +216,81 @@
             renderProducts();
         }
 
+        // Функция создания карточки
+        function createCard(offer, isSmall = false) {
+            const priceRub = getRetailRub(offer.price_usd);
+            let displayName = offer.name;
+            if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
+            const imgSrc = currentTab === 'uc' ? IMG_UC : (currentTab === 'prime' ? IMG_PRIME : (currentTab === 'wow' ? IMG_WOW : IMG_PACK));
+
+            const card = document.createElement('div');
+            card.className = 'product-card animate-fade';
+            card.innerHTML = `
+                <div class="product-image-area"><img src="${imgSrc}" class="product-img" alt="${displayName}"></div>
+                <div class="product-info"><div><div class="title">${displayName}</div><div class="price-rub">${priceRub} ₽</div></div></div>
+                <div class="btn-select">Выбрать</div>
+            `;
+
+            card.onclick = () => {
+                document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedOfferId = offer.offer_id;
+                selectedPriceUsd = (parseFloat(offer.price_usd) * MARKUP).toFixed(2);
+                selectedPriceRub = priceRub;
+                validateForm();
+            };
+            return card;
+        }
+
         function renderProducts() {
             productsContainer.innerHTML = ''; 
-            
+            primeRegularCol.innerHTML = '<div class="prime-title">Prime</div>';
+            primePlusCol.innerHTML = '<div class="prime-title">Prime Plus</div>';
+
+            // Если вкладка Prime, показываем специальную сетку
+            if (currentTab === 'prime') {
+                productsContainer.style.display = 'none';
+                primeContainer.style.display = 'grid';
+                packWarning.style.display = 'none';
+
+                const primeOffers = allOffers.filter(offer => offer.offer_id.includes('prime'));
+                
+                // Сортируем: сначала 1, 6, 12 месяцев
+                primeOffers.sort((a, b) => {
+                    const getMonths = (id) => {
+                        if (id.includes('1_month')) return 1;
+                        if (id.includes('6_months')) return 6;
+                        if (id.includes('12_months')) return 12;
+                        return 0;
+                    };
+                    return getMonths(a.offer_id) - getMonths(b.offer_id);
+                });
+
+                primeOffers.forEach(offer => {
+                    const card = createCard(offer, true);
+                    if (offer.offer_id.includes('prime_plus')) {
+                        primePlusCol.appendChild(card);
+                    } else {
+                        primeRegularCol.appendChild(card);
+                    }
+                });
+                return;
+            }
+
+            // Для остальных вкладок показываем обычную сетку
+            productsContainer.style.display = 'grid';
+            primeContainer.style.display = 'none';
+
             const filtered = allOffers.filter(offer => {
                 const id = offer.offer_id;
                 if (currentTab === 'uc') return id.includes('_uc');
-                if (currentTab === 'prime') return id.includes('prime');
                 if (currentTab === 'wow') return id.includes('wow');
                 if (currentTab === 'pack') return id.includes('pack') || id.includes('elite_pass') || id.includes('first_purchase');
                 return false;
             });
 
             if (filtered.length === 0) { productsContainer.innerHTML = '<div class="loading">Нет доступных товаров.</div>'; return; }
-
-            filtered.forEach(offer => {
-                const priceRub = getRetailRub(offer.price_usd);
-                let displayName = offer.name;
-                if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
-                const imgSrc = currentTab === 'uc' ? IMG_UC : (currentTab === 'prime' ? IMG_PRIME : (currentTab === 'wow' ? IMG_WOW : IMG_PACK));
-
-                const card = document.createElement('div');
-                card.className = 'product-card animate-fade';
-                card.innerHTML = `
-                    <div class="product-image-area"><img src="${imgSrc}" class="product-img" alt="${displayName}"></div>
-                    <div class="product-info"><div><div class="title">${displayName}</div><div class="price-rub">${priceRub} ₽</div></div></div>
-                    <div class="btn-select">Выбрать</div>
-                `;
-
-                card.onclick = () => {
-                    document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
-                    card.classList.add('selected');
-                    selectedOfferId = offer.offer_id;
-                    selectedPriceUsd = (parseFloat(offer.price_usd) * MARKUP).toFixed(2);
-                    selectedPriceRub = priceRub;
-                    validateForm();
-                };
-                productsContainer.appendChild(card);
-            });
+            filtered.forEach(offer => productsContainer.appendChild(createCard(offer)));
         }
 
         checkBtn.onclick = async () => {
