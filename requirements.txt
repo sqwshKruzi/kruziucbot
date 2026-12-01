@@ -2,3 +2,5 @@
 fastapi
 uvicorn[standart]
 httpx
+sqlalchemy
+asyncpg
