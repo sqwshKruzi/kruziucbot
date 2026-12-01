@@ -168,9 +168,9 @@
         const tabUc = document.getElementById('tabUc');
         const tabPrime = document.getElementById('tabPrime');
 
-        // Ссылки на картинки для товаров
-        const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; // Золотая монета
-        const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png"; // Корона
+        // Ссылки на картинки для товаров (можешь заменить на свои)
+        const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png";
+        const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png";
 
         const privacyModal = document.getElementById('privacyModal');
         const termsModal = document.getElementById('termsModal');
@@ -220,7 +220,6 @@
         function renderProducts() {
             productsContainer.innerHTML = ''; 
             
-            // Фильтруем товары в зависимости от вкладки
             const filtered = allOffers.filter(offer => {
                 if (currentTab === 'uc') return offer.offer_id.includes('_uc');
                 return offer.offer_id.includes('prime');
