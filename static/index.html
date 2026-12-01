@@ -13,11 +13,14 @@
             --text-muted: #cccccc;
             --accent: #f59e0b;
             --border-color: rgba(255, 255, 255, 0.15);
+            --green-accent: #10b981;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        body { background: var(--bg-gradient); background-attachment: fixed; color: var(--text-main); padding: 16px; padding-bottom: 40px; -webkit-tap-highlight-color: transparent; min-height: 100vh; }
+        body { background: var(--bg-gradient); background-attachment: fixed; color: var(--text-main); padding: 16px; padding-bottom: 100px; -webkit-tap-highlight-color: transparent; min-height: 100vh; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         .animate-fade { animation: fadeIn 0.3s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.3s ease-out forwards; }
 
         .header { display: flex; align-items: center; margin-bottom: 24px; gap: 12px; animation: fadeIn 0.4s ease-out; }
         .avatar-img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); background: #333; }
@@ -45,7 +48,6 @@
         .product-image-area { height: 60px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; }
         .product-img { width: 40px; height: 40px; object-fit: contain; }
         
-        /* Иконка информации */
         .info-icon { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--accent); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; font-style: italic; cursor: help; z-index: 2; }
         .info-tooltip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 140px; background: rgba(0,0,0,0.9); color: #fff; padding: 8px; border-radius: 8px; font-size: 11px; line-height: 1.3; text-align: center; border: 1px solid var(--accent); z-index: 10; display: none; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
         .info-icon:hover + .info-tooltip, .info-icon.active + .info-tooltip { display: block; }
@@ -55,34 +57,45 @@
         .product-card .price-rub { font-size: 16px; font-weight: 900; color: var(--accent); }
         .btn-select { background: linear-gradient(90deg, #ff007f 0%, #ff8a00 100%); color: white; border: none; padding: 6px; font-size: 12px; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
 
-        .form-wrapper { background: rgba(0,0,0,0.5); backdrop-filter: blur(15px); padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 24px; animation: fadeIn 0.7s ease-out; }
+        /* Плавающая панель снизу */
+        .floating-cart { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(20, 15, 25, 0.95); backdrop-filter: blur(15px); border-top: 1px solid var(--border-color); padding: 12px 16px; display: none; justify-content: space-between; align-items: center; z-index: 900; animation: slideUp 0.3s ease-out; box-shadow: 0 -4px 20px rgba(0,0,0,0.5); }
+        .floating-cart.active { display: flex; }
+        .cart-info { display: flex; align-items: center; gap: 10px; }
+        .cart-img { width: 36px; height: 36px; object-fit: contain; background: rgba(255,255,255,0.1); border-radius: 8px; padding: 4px; }
+        .cart-details { display: flex; flex-direction: column; }
+        .cart-title { font-size: 12px; color: var(--text-muted); }
+        .cart-price { font-size: 16px; font-weight: 800; color: #fff; }
+        .cart-actions { display: flex; gap: 8px; align-items: center; }
+        .btn-clear { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+        .btn-buy { background: var(--green-accent); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4); }
+
+        /* Модальное окно оформления */
+        .checkout-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px; }
+        .checkout-modal.active { display: flex; }
+        .checkout-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; width: 100%; max-width: 400px; padding: 24px; position: relative; animation: fadeIn 0.3s ease-out; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
+        .checkout-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; text-align: center; }
+        
         .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); }
-        .input-row { display: flex; gap: 8px; }
+        .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
         .custom-input { flex: 1; background-color: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.2s; }
         .custom-input:focus { border-color: var(--accent); }
         .btn-check { background-color: rgba(255,255,255,0.1); border: 1px solid var(--border-color); color: var(--accent); padding: 14px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
-        .btn-check:active { background-color: rgba(255,255,255,0.2); }
         .btn-check:disabled { opacity: 0.5; }
-        #nicknameStatus { margin-top: 8px; font-size: 14px; min-height: 20px; }
+        
+        #nicknameStatus { font-size: 13px; min-height: 20px; margin-bottom: 16px; text-align: center; }
         .status-success { color: #4ade80; text-shadow: 0 1px 2px #000; }
         .status-error { color: #f87171; text-shadow: 0 1px 2px #000; }
 
-        .pack-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 13px; color: #fbbf24; line-height: 1.4; }
-
-        .btn-continue { width: 100%; background: linear-gradient(90deg, #ff8a00 0%, #ff007f 100%); color: #fff; border: none; padding: 16px; border-radius: 12px; font-size: 18px; font-weight: 800; cursor: pointer; transition: opacity 0.2s; margin-bottom: 24px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); animation: fadeIn 0.8s ease-out; box-shadow: 0 4px 15px rgba(255, 0, 127, 0.4); }
-        .btn-continue:active { opacity: 0.8; }
-        .btn-continue:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+        .payment-methods { display: none; flex-direction: column; gap: 10px; }
+        .payment-methods.active { display: flex; }
+        .pay-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); padding: 14px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+        .pay-btn:active { background: rgba(255,255,255,0.15); }
+        .pay-icon { font-size: 18px; }
 
         .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; animation: fadeIn 0.9s ease-out; }
         .footer a { color: var(--text-muted); text-decoration: underline; margin: 0 5px; cursor: pointer; }
         .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
-
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
-        .modal-overlay.active { display: flex; }
-        .modal-content { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 24px; position: relative; animation: fadeIn 0.3s ease-out; backdrop-filter: blur(20px); }
-        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
-        .modal-content h3 { margin-bottom: 12px; color: var(--accent); }
-        .modal-content p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px; }
     </style>
 </head>
 <body>
@@ -108,53 +121,78 @@
         <button class="tab-btn" id="tabPass" onclick="switchTab('pass')">Royal Pass</button>
     </div>
 
-    <div id="packWarning" class="pack-warning" style="display:none;">
-        ⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.
-    </div>
-
-    <!-- Обычная сетка -->
     <div class="products-grid" id="products">
         <div class="loading">Загружаем товары...</div>
     </div>
 
-    <!-- Двойная сетка для Prime и Наборов -->
     <div class="dual-grid" id="dualProducts" style="display:none;">
         <div class="grid-column" id="leftColumn"></div>
         <div class="grid-column" id="rightColumn"></div>
     </div>
 
-    <div class="form-wrapper">
-        <label class="input-label">Твой игровой ID (Player ID)</label>
-        <div class="input-row">
-            <input type="number" id="playerId" class="custom-input" placeholder="Введи ID">
-            <button id="checkBtn" class="btn-check">Проверить</button>
-        </div>
-        <div id="nicknameStatus"></div>
-    </div>
-
-    <button id="submitBtn" class="btn-continue" disabled>Продолжить</button>
-
     <div class="footer">
         <a id="privacyLink">Политика конфиденциальности</a> · <a id="termsLink">Пользовательское соглашение</a>
     </div>
 
-    <div class="modal-overlay" id="privacyModal">
-        <div class="modal-content">
-            <button class="modal-close" id="closePrivacy">&times;</button>
-            <h3>Политика конфиденциальности</h3>
-            <p>1. Мы собираем только ваш Player ID и историю заказов для выполнения пополнения и поддержки.</p>
-            <p>2. Ваши данные не передаются третьим лицам, кроме поставщика услуг (FazerCards).</p>
-            <p>3. Мы не храним платежные данные.</p>
+    <!-- Плавающая панель (Корзина) -->
+    <div class="floating-cart" id="floatingCart">
+        <div class="cart-info">
+            <img src="" id="cartImg" class="cart-img" alt="Товар">
+            <div class="cart-details">
+                <div class="cart-title" id="cartTitle">Товаров: 1</div>
+                <div class="cart-price" id="cartPrice">0 ₽</div>
+            </div>
+        </div>
+        <div class="cart-actions">
+            <button class="btn-clear" id="btnClear" onclick="clearSelection()">✕</button>
+            <button class="btn-buy" onclick="openCheckout()">Перейти к покупке</button>
         </div>
     </div>
 
-    <div class="modal-overlay" id="termsModal">
-        <div class="modal-content">
-            <button class="modal-close" id="closeTerms">&times;</button>
+    <!-- Модальное окно ввода ID и оплаты -->
+    <div class="checkout-modal" id="checkoutModal">
+        <div class="checkout-content">
+            <button class="modal-close" onclick="closeCheckout()">&times;</button>
+            <div class="checkout-title">Оформление заказа</div>
+            
+            <label class="input-label">Твой Player ID</label>
+            <div class="input-row">
+                <input type="number" id="playerId" class="custom-input" placeholder="Введи ID">
+                <button id="checkBtn" class="btn-check">Проверить</button>
+            </div>
+            <div id="nicknameStatus"></div>
+
+            <div class="payment-methods" id="paymentMethods">
+                <div style="text-align:center; font-size:13px; color:var(--text-muted); margin-bottom:8px;">Выберите способ оплаты:</div>
+                <button class="pay-btn" onclick="payAlert()">
+                    <span>Оплатить СБП</span>
+                    <span class="pay-icon">📱</span>
+                </button>
+                <button class="pay-btn" onclick="payAlert()">
+                    <span>Оплатить картой</span>
+                    <span class="pay-icon">💳</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалки политики -->
+    <div class="checkout-modal" id="privacyModal">
+        <div class="checkout-content" style="max-height: 80vh; overflow-y: auto;">
+            <button class="modal-close" onclick="document.getElementById('privacyModal').classList.remove('active')">&times;</button>
+            <h3>Политика конфиденциальности</h3>
+            <p style="font-size:13px; margin-top:12px; color:#ccc; line-height:1.5;">1. Мы собираем только ваш Player ID и историю заказов для выполнения пополнения и поддержки.</p>
+            <p style="font-size:13px; margin-top:8px; color:#ccc; line-height:1.5;">2. Ваши данные не передаются третьим лицам, кроме поставщика услуг (FazerCards).</p>
+            <p style="font-size:13px; margin-top:8px; color:#ccc; line-height:1.5;">3. Мы не храним платежные данные.</p>
+        </div>
+    </div>
+
+    <div class="checkout-modal" id="termsModal">
+        <div class="checkout-content" style="max-height: 80vh; overflow-y: auto;">
+            <button class="modal-close" onclick="document.getElementById('termsModal').classList.remove('active')">&times;</button>
             <h3>Пользовательское соглашение</h3>
-            <p>1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
-            <p>2. Возврат средств за пополнение неверного ID не производится.</p>
-            <p>3. Срок доставки обычно составляет от 1 до 5 минут.</p>
+            <p style="font-size:13px; margin-top:12px; color:#ccc; line-height:1.5;">1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
+            <p style="font-size:13px; margin-top:8px; color:#ccc; line-height:1.5;">2. Возврат средств за пополнение неверного ID не производится.</p>
         </div>
     </div>
 
@@ -164,20 +202,24 @@
 
         let allOffers = [];
         let currentTab = 'uc';
-        let selectedOfferId = null;
-        let selectedPriceUsd = null;
-        let selectedPriceRub = 0;
+        let selectedOffer = null; // Храним весь объект товара
         let isPlayerValid = false;
         
         const productsContainer = document.getElementById('products');
         const dualContainer = document.getElementById('dualProducts');
         const leftColumn = document.getElementById('leftColumn');
         const rightColumn = document.getElementById('rightColumn');
+        
+        const cartPanel = document.getElementById('floatingCart');
+        const cartImg = document.getElementById('cartImg');
+        const cartPrice = document.getElementById('cartPrice');
+        
+        const checkoutModal = document.getElementById('checkoutModal');
         const playerIdInput = document.getElementById('playerId');
         const checkBtn = document.getElementById('checkBtn');
         const nicknameStatus = document.getElementById('nicknameStatus');
-        const submitBtn = document.getElementById('submitBtn');
-        const packWarning = document.getElementById('packWarning');
+        const paymentMethods = document.getElementById('paymentMethods');
+
         const tabs = { 
             uc: document.getElementById('tabUc'), 
             prime: document.getElementById('tabPrime'), 
@@ -186,18 +228,15 @@
             pass: document.getElementById('tabPass')
         };
 
+        // Ссылки на картинки
         const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; 
         const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png";
         const IMG_WOW = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
         const IMG_PACK = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
         const IMG_PASS = "https://cdn-icons-png.flaticon.com/512/3135/3135679.png";
 
-        const privacyModal = document.getElementById('privacyModal');
-        const termsModal = document.getElementById('termsModal');
-        document.getElementById('privacyLink').onclick = () => privacyModal.classList.add('active');
-        document.getElementById('termsLink').onclick = () => termsModal.classList.add('active');
-        document.getElementById('closePrivacy').onclick = () => privacyModal.classList.remove('active');
-        document.getElementById('closeTerms').onclick = () => termsModal.classList.remove('active');
+        document.getElementById('privacyLink').onclick = () => document.getElementById('privacyModal').classList.add('active');
+        document.getElementById('termsLink').onclick = () => document.getElementById('termsModal').classList.add('active');
 
         const MARKUP = 1.05;
         const USD_TO_RUB = 83.0;
@@ -210,7 +249,6 @@
             return Math.ceil(rub / 100) * 100 - 1;
         }
 
-        // Описания для наборов
         const packDescriptions = {
             'first_purchase_pack': 'Включает 60 UC, а также бонусные предметы для новичков. Доступен только один раз.',
             'upgradable_firearm_materials_pack': 'Набор материалов для улучшения оружия. Поможет быстрее прокачать ваше снаряжение.',
@@ -225,15 +263,22 @@
                 const response = await fetch('/api/catalog');
                 const data = await response.json();
                 if (data.ok && data.offers) { allOffers = data.offers; renderProducts(); }
-                else { productsContainer.innerHTML = '<div class="loading">Ошибка загрузки товаров.</div>'; }
-            } catch (error) { productsContainer.innerHTML = '<div class="loading">Ошибка соединения с сервером.</div>'; }
+                else { productsContainer.innerHTML = '<div class="loading">Ошибка загрузки.</div>'; }
+            } catch (error) { productsContainer.innerHTML = '<div class="loading">Ошибка сети.</div>'; }
         }
 
         function switchTab(tab) {
             currentTab = tab;
             Object.keys(tabs).forEach(k => { if (k === tab) tabs[k].classList.add('active'); else tabs[k].classList.remove('active'); });
-            packWarning.style.display = (tab === 'pack') ? 'block' : 'none';
             renderProducts();
+        }
+
+        function getImgForTab() {
+            if (currentTab === 'uc') return IMG_UC;
+            if (currentTab === 'prime') return IMG_PRIME;
+            if (currentTab === 'wow') return IMG_WOW;
+            if (currentTab === 'pack') return IMG_PACK;
+            return IMG_PASS;
         }
 
         function createCard(offer) {
@@ -241,12 +286,7 @@
             let displayName = offer.name;
             if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
             
-            let imgSrc = IMG_UC;
-            if (currentTab === 'prime') imgSrc = IMG_PRIME;
-            if (currentTab === 'wow') imgSrc = IMG_WOW;
-            if (currentTab === 'pack') imgSrc = IMG_PACK;
-            if (currentTab === 'pass') imgSrc = IMG_PASS;
-
+            const imgSrc = getImgForTab();
             const desc = packDescriptions[offer.offer_id] || "";
 
             const card = document.createElement('div');
@@ -266,15 +306,49 @@
                 <div class="btn-select">Выбрать</div>
             `;
 
-            card.onclick = () => {
-                document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
-                card.classList.add('selected');
-                selectedOfferId = offer.offer_id;
-                selectedPriceUsd = (parseFloat(offer.price_usd) * MARKUP).toFixed(2);
-                selectedPriceRub = priceRub;
-                validateForm();
-            };
+            card.onclick = () => selectProduct(offer, displayName, priceRub, imgSrc, card);
             return card;
+        }
+
+        function selectProduct(offer, name, price, img, cardElement) {
+            // Убираем выделение со всех
+            document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+            // Выделяем текущий
+            cardElement.classList.add('selected');
+
+            selectedOffer = {
+                id: offer.offer_id,
+                name: name,
+                priceRub: price,
+                priceUsd: (parseFloat(offer.price_usd) * MARKUP).toFixed(2),
+                img: img
+            };
+
+            // Обновляем плавающую панель
+            cartImg.src = img;
+            cartPrice.innerText = `${price} ₽`;
+            cartPanel.classList.add('active');
+            
+            // Сбрасываем проверку ID при выборе нового товара
+            isPlayerValid = false;
+            nicknameStatus.textContent = "";
+            paymentMethods.classList.remove('active');
+        }
+
+        function clearSelection() {
+            selectedOffer = null;
+            document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+            cartPanel.classList.remove('active');
+            closeCheckout();
+        }
+
+        function openCheckout() {
+            if (!selectedOffer) return;
+            checkoutModal.classList.add('active');
+        }
+
+        function closeCheckout() {
+            checkoutModal.classList.remove('active');
         }
 
         function renderProducts() {
@@ -282,19 +356,16 @@
             leftColumn.innerHTML = '';
             rightColumn.innerHTML = '';
 
-            // ЛОГИКА ДЛЯ PRIME
             if (currentTab === 'prime') {
                 productsContainer.style.display = 'none';
                 dualContainer.style.display = 'grid';
                 leftColumn.innerHTML = '<div class="col-title">Prime</div>';
                 rightColumn.innerHTML = '<div class="col-title">Prime Plus</div>';
-
                 const primeOffers = allOffers.filter(offer => offer.offer_id.includes('prime'));
                 primeOffers.sort((a, b) => {
                     const getMonths = (id) => id.includes('1_month') ? 1 : (id.includes('6_months') ? 6 : 12);
                     return getMonths(a.offer_id) - getMonths(b.offer_id);
                 });
-
                 primeOffers.forEach(offer => {
                     const card = createCard(offer);
                     if (offer.offer_id.includes('prime_plus')) rightColumn.appendChild(card);
@@ -303,15 +374,12 @@
                 return;
             }
 
-            // ЛОГИКА ДЛЯ НАБОРОВ
             if (currentTab === 'pack') {
                 productsContainer.style.display = 'none';
                 dualContainer.style.display = 'grid';
                 leftColumn.innerHTML = '<div class="col-title">Одиночные</div>';
                 rightColumn.innerHTML = '<div class="col-title">Еженедельные</div>';
-
                 const packOffers = allOffers.filter(offer => offer.offer_id.includes('pack') && !offer.offer_id.includes('elite_pass'));
-                
                 packOffers.forEach(offer => {
                     const card = createCard(offer);
                     if (offer.offer_id.includes('weekly')) rightColumn.appendChild(card);
@@ -320,10 +388,8 @@
                 return;
             }
 
-            // ЛОГИКА ДЛЯ ОСТАЛЬНЫХ (UC, WOW, PASS)
             productsContainer.style.display = 'grid';
             dualContainer.style.display = 'none';
-
             const filtered = allOffers.filter(offer => {
                 const id = offer.offer_id;
                 if (currentTab === 'uc') return id.includes('_uc');
@@ -331,15 +397,13 @@
                 if (currentTab === 'pass') return id.includes('elite_pass');
                 return false;
             });
-
-            if (filtered.length === 0) { productsContainer.innerHTML = '<div class="loading">Нет доступных товаров.</div>'; return; }
             filtered.forEach(offer => productsContainer.appendChild(createCard(offer)));
         }
 
         checkBtn.onclick = async () => {
             const playerId = playerIdInput.value.trim();
             if (!/^\d{6,15}$/.test(playerId)) {
-                nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; validateForm(); return;
+                nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.remove('active'); return;
             }
             checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
 
@@ -348,28 +412,28 @@
                 const result = await response.json();
                 if (result.ok) {
                     nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
+                    paymentMethods.classList.add('active'); // Показываем кнопки оплаты
                 } else {
-                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false;
+                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.remove('active');
                 }
             } catch (error) {
-                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false;
+                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.remove('active');
             } finally {
-                checkBtn.disabled = false; checkBtn.textContent = "Проверить"; validateForm();
+                checkBtn.disabled = false; checkBtn.textContent = "Проверить";
             }
         };
 
-        function validateForm() {
-            if (selectedOfferId && isPlayerValid) { submitBtn.disabled = false; submitBtn.style.opacity = "1"; }
-            else { submitBtn.disabled = true; submitBtn.style.opacity = "0.5"; }
-        }
+        playerIdInput.addEventListener('input', () => { 
+            isPlayerValid = false; 
+            nicknameStatus.textContent = ""; 
+            paymentMethods.classList.remove('active');
+        });
 
-        playerIdInput.addEventListener('input', () => { isPlayerValid = false; nicknameStatus.textContent = ""; validateForm(); });
-
-        submitBtn.onclick = () => {
-            if (!selectedOfferId || !isPlayerValid) return;
-            const msg = `Вы выбрали товар на ${selectedPriceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
+        function payAlert() {
+            if (!isPlayerValid) return;
+            const msg = `Вы выбрали: ${selectedOffer.name} за ${selectedOffer.priceRub} ₽.\n\nОплата через СБП/Карту временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
             if (tg) tg.showAlert(msg); else alert(msg);
-        };
+        }
 
         loadCatalog();
     </script>
