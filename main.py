@@ -105,7 +105,7 @@ async def get_catalog():
             for offer in data["offers"]:
                 offer_id = offer.get("offer_id", "")
                 # ДОБАВЛЕНА ПРОВЕРКА НА WOW
-                if "_uc" in offer_id or "prime" in offer_id or "wow" in offer_id:
+                if "_uc" in offer_id or "prime" in offer_id or "wow" in offer_id or "pack" in offer_id or "elite_pass" in offer_id or "first_purchase" in offer_id:
                     allowed_offers.append(offer)
             data["offers"] = allowed_offers
         return data
