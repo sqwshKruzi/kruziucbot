@@ -185,6 +185,11 @@
                 <button class="pay-btn" onclick="payAlert()"><span>Оплатить СБП</span><span class="pay-icon">📱</span></button>
                 <button class="pay-btn" onclick="payAlert()"><span>Оплатить картой</span><span class="pay-icon">💳</span></button>
                 <button class="pay-btn" onclick="payAlert()"><span>Оплатить криптой</span><span class="pay-icon">🪙</span></button>
+                <!-- НОВАЯ КНОПКА ДЛЯ STARS -->
+                <button class="pay-btn" onclick="payWithStars()" style="background: linear-gradient(90deg, #0088cc 0%, #0055aa 100%); border: none; color: white; font-weight: 700;">
+                    <span>Оплатить Telegram Stars</span>
+                    <span class="pay-icon">⭐</span>
+                </button>
             </div>
         </div>
     </div>
@@ -246,7 +251,6 @@
         document.getElementById('privacyLink').onclick = () => document.getElementById('privacyModal').classList.add('active');
         document.getElementById('termsLink').onclick = () => document.getElementById('termsModal').classList.add('active');
 
-        // ОБНОВЛЕННЫЙ КУРС
         const MARKUP = 1.05;
         const USD_TO_RUB = 84.5;
 
@@ -440,37 +444,4 @@
             if (!/^\d{6,15}$/.test(playerId)) {
                 nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled'); return;
             }
-            checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
-
-            try {
-                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: playerId }) });
-                const result = await response.json();
-                if (result.ok) {
-                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
-                    paymentMethods.classList.remove('disabled');
-                } else {
-                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
-                }
-            } catch (error) {
-                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
-            } finally {
-                checkBtn.disabled = false; checkBtn.textContent = "Проверить";
-            }
-        };
-
-        playerIdInput.addEventListener('input', () => { 
-            isPlayerValid = false; 
-            nicknameStatus.textContent = ""; 
-            paymentMethods.classList.add('disabled');
-        });
-
-        function payAlert() {
-            if (!isPlayerValid) return;
-            const msg = `Вы выбрали: ${selectedOffer.name} за ${selectedOffer.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
-            if (tg) tg.showAlert(msg); else alert(msg);
-        }
-
-        loadCatalog();
-    </script>
-</body>
-</html>
+            checkBtn.disabled = true; checkBtn.textContent
