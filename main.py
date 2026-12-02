@@ -20,7 +20,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-# --- НАСТРОЙКА БАЗЫ ДАННЫХ ---
+# --- НАСТРОЙКА БАЗЫ ДАННЫХ (только для заказов) ---
 if DATABASE_URL:
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
@@ -46,7 +46,7 @@ if DATABASE_URL:
             await conn.run_sync(Base.metadata.create_all)
         logger.info("База данных подключена и таблицы созданы.")
 else:
-    logger.warning("DATABASE_URL не задан. Заказы будут храниться только в памяти.")
+    logger.warning("DATABASE_URL не задан.")
     async_session = None
     pending_orders = {}
 
@@ -104,7 +104,6 @@ async def get_catalog():
             allowed_offers = []
             for offer in data["offers"]:
                 offer_id = offer.get("offer_id", "")
-                # ДОБАВЛЕНА ПРОВЕРКА НА WOW
                 if "_uc" in offer_id or "prime" in offer_id or "wow" in offer_id or "pack" in offer_id or "elite_pass" in offer_id or "first_purchase" in offer_id:
                     allowed_offers.append(offer)
             data["offers"] = allowed_offers
