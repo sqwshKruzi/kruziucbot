@@ -2,6 +2,7 @@ import os
 import httpx
 import uuid
 import logging
+import math
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
@@ -156,8 +157,9 @@ async def create_invoice(request: Request):
     if not offer_id or not player_id or not price_usd:
         raise HTTPException(status_code=400, detail="Missing fields")
 
-    # ИЗМЕНЕНО ЗДЕСЬ: Умножаем на 120, чтобы покрыть все комиссии и получить прибыль
-    stars_amount = int(float(price_usd) * 120) + 1 
+    # ОКРУГЛЯЕМ ДО БЛИЖАЙШЕГО ДЕСЯТКА (например, 114 -> 120)
+    raw_stars = float(price_usd) * 120
+    stars_amount = math.ceil(raw_stars / 10) * 10 
     
     title = f"Пополнение {offer_id.split('_')[0]} UC"
     description = f"Player ID: {player_id}"
