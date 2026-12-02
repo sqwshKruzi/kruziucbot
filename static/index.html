@@ -47,8 +47,8 @@
         .product-card:active { transform: scale(0.97); }
         .product-card.selected { border-color: var(--accent); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
         
-        .product-image-area { height: 60px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; }
-        .product-img { width: 40px; height: 40px; object-fit: contain; }
+        .product-image-area { height: 80px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; padding: 8px; }
+        .product-img { width: 100%; height: 100%; object-fit: contain; }
         
         .info-icon { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--accent); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; font-style: italic; cursor: help; z-index: 2; }
         .info-tooltip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 200px; background: rgba(0,0,0,0.95); color: #fff; padding: 10px; border-radius: 8px; font-size: 11px; line-height: 1.4; text-align: left; border: 1px solid var(--accent); z-index: 10; display: none; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
@@ -113,7 +113,8 @@
 <body>
 
     <div class="header">
-        <img src="https://i.ibb.co/3k6wJ2R/avatar-placeholder.png" alt="Avatar" class="avatar-img">
+        <!-- Замени ссылку на аватарку, если нужно -->
+        <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" alt="Avatar" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
         <div class="header-title">
             <h1>KRUZI UC</h1>
             <p>Магазин PUBG Mobile</p>
@@ -185,18 +186,9 @@
             <div id="nicknameStatus"></div>
 
             <div class="payment-methods disabled" id="paymentMethods">
-                <button class="pay-btn" onclick="payAlert()">
-                    <span>Оплатить СБП</span>
-                    <span class="pay-icon">📱</span>
-                </button>
-                <button class="pay-btn" onclick="payAlert()">
-                    <span>Оплатить картой</span>
-                    <span class="pay-icon">💳</span>
-                </button>
-                <button class="pay-btn" onclick="payAlert()">
-                    <span>Оплатить криптой</span>
-                    <span class="pay-icon">🪙</span>
-                </button>
+                <button class="pay-btn" onclick="payAlert()"><span>Оплатить СБП</span><span class="pay-icon">📱</span></button>
+                <button class="pay-btn" onclick="payAlert()"><span>Оплатить картой</span><span class="pay-icon">💳</span></button>
+                <button class="pay-btn" onclick="payAlert()"><span>Оплатить криптой</span><span class="pay-icon">🪙</span></button>
             </div>
         </div>
     </div>
@@ -223,6 +215,9 @@
     <script>
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#2a0845'); tg.setBackgroundColor('#2a0845'); }
+
+        // БАЗОВАЯ ССЫЛКА НА ПАПКУ С КАРТИНКАМИ
+        const BASE_IMG_URL = "https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
 
         let allOffers = [];
         let currentTab = 'uc';
@@ -253,12 +248,6 @@
             pass: document.getElementById('tabPass')
         };
 
-        const IMG_UC = "https://cdn-icons-png.flaticon.com/512/10035/10035912.png"; 
-        const IMG_PRIME = "https://cdn-icons-png.flaticon.com/512/1022/1022362.png";
-        const IMG_WOW = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
-        const IMG_PACK = "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
-        const IMG_PASS = "https://cdn-icons-png.flaticon.com/512/3135/3135679.png";
-
         document.getElementById('privacyLink').onclick = () => document.getElementById('privacyModal').classList.add('active');
         document.getElementById('termsLink').onclick = () => document.getElementById('termsModal').classList.add('active');
 
@@ -273,7 +262,32 @@
             return Math.ceil(rub / 100) * 100 - 1;
         }
 
-        // Полные описания из твоего файла
+        // ФУНКЦИЯ ПОДБОРА КАРТИНКИ ПО ID ТОВАРА
+        function getImgSrc(offerId) {
+            // Заменяем подчеркивания на пробелы для совпадения с именами файлов
+            let fileName = offerId.replace(/_/g, ' ');
+            
+            // Особые случаи (ручная настройка под твои файлы)
+            if (offerId === 'prime_1_month' || offerId === 'prime_6_months' || offerId === 'prime_12_months') return BASE_IMG_URL + 'Prime.webp';
+            if (offerId === 'prime_plus_1_month' || offerId === 'prime_plus_6_months' || offerId === 'prime_plus_12_months') return BASE_IMG_URL + 'Prime%20PLUS.webp';
+            if (offerId === 'upgradable_firearm_materials_pack') return BASE_IMG_URL + 'Firearms%20Pack.webp';
+            if (offerId === 'first_purchase_pack') return BASE_IMG_URL + 'First%20purchase%20pack.png';
+            if (offerId === 'mythic_emblem_pack') return BASE_IMG_URL + 'Mythic%20emblem%20pack.png';
+            
+            // Для UC и WOW (у тебя файлы называются "60 uc.png", "60 wow.png")
+            if (offerId.includes('_uc')) {
+                const amount = offerId.split('_')[0];
+                return BASE_IMG_URL + amount + '%20uc.png';
+            }
+            if (offerId.includes('_wow_coins')) {
+                const amount = offerId.split('_')[0];
+                return BASE_IMG_URL + amount + '%20wow.png';
+            }
+
+            // Заглушка, если картинка не найдена
+            return "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
+        }
+
         const packDescriptions = {
             'prime_1_month': 'Сразу: 60 UC. Ежедневно (30 дней): 3 UC и 5 RP. Итог: 150 UC и 150 RP.',
             'prime_6_months': 'Сразу: 360 UC. Ежедневно: 3 UC и 5 RP. Итог: 900 UC и 900 RP.',
@@ -281,11 +295,9 @@
             'prime_plus_1_month': 'Сразу: 660 UC и 300 RP. Ежедневно (30 дней): 8 UC, 10 RP и 50 AG. Итог: 900 UC, 600 RP, 1500 AG.',
             'prime_plus_6_months': 'Сразу: 3960 UC и 1800 RP. Ежедневно (180 дней): 8 UC, 10 RP и 50 AG. Итог: 5400 UC, 3600 RP, 9000 AG.',
             'prime_plus_12_months': 'Сразу: 7920 UC и 3600 RP. Ежедневно (360 дней): 8 UC, 10 RP и 50 AG. Итог: 10800 UC, 7200 RP, 18000 AG.',
-            
             'first_purchase_pack': 'Сразу: 90 UC и 100 AG. Далее 8 раз по 10 UC и 100 AG. Итог: 170 UC и 900 AG.',
             'upgradable_firearm_materials_pack': 'Сразу: 180 UC и 1 фрагмент. Далее 8 раз по 1 фрагменту. Итог: 180 UC и 9 фрагментов.',
             'mythic_emblem_pack': 'Сразу: 300 UC и 15 фрагментов. Далее 8 раз по 8 фрагментов. Итог: 300 UC и 79 фрагментов.',
-            
             'weekly_mythic_emblem_value_pack': '180 UC и 10 фрагментов мифической эмблемы.',
             'weekly_deal_pack_1': '30 UC, 2 купона классического ящика, 2 купона ящика припасов и 1 диамант.',
             'weekly_deal_pack_2': '60 UC, 2 купона премиум-ящика, 4 купона классического ящика и 6 купонов ящика припасов.'
@@ -307,20 +319,12 @@
             renderProducts();
         }
 
-        function getImgForTab() {
-            if (currentTab === 'uc') return IMG_UC;
-            if (currentTab === 'prime') return IMG_PRIME;
-            if (currentTab === 'wow') return IMG_WOW;
-            if (currentTab === 'pack') return IMG_PACK;
-            return IMG_PASS;
-        }
-
         function createCard(offer) {
             const priceRub = getRetailRub(offer.price_usd);
             let displayName = offer.name;
             if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
             
-            const imgSrc = getImgForTab();
+            const imgSrc = getImgSrc(offer.offer_id);
             const desc = packDescriptions[offer.offer_id] || "";
 
             const card = document.createElement('div');
@@ -442,34 +446,4 @@
             checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
 
             try {
-                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: playerId }) });
-                const result = await response.json();
-                if (result.ok) {
-                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
-                    paymentMethods.classList.remove('disabled');
-                } else {
-                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
-                }
-            } catch (error) {
-                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
-            } finally {
-                checkBtn.disabled = false; checkBtn.textContent = "Проверить";
-            }
-        };
-
-        playerIdInput.addEventListener('input', () => { 
-            isPlayerValid = false; 
-            nicknameStatus.textContent = ""; 
-            paymentMethods.classList.add('disabled');
-        });
-
-        function payAlert() {
-            if (!isPlayerValid) return;
-            const msg = `Вы выбрали: ${selectedOffer.name} за ${selectedOffer.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации). Пожалуйста, подождите.`;
-            if (tg) tg.showAlert(msg); else alert(msg);
-        }
-
-        loadCatalog();
-    </script>
-</body>
-</html>
+                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: player
