@@ -452,4 +452,21 @@
                     nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
                     paymentMethods.classList.remove('disabled');
                 } else {
-                    nicknameStatus.textContent =
+                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
+                }
+            } catch (error) {
+                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
+            } finally {
+                checkBtn.disabled = false; checkBtn.textContent = "Проверить";
+            }
+        };
+
+        playerIdInput.addEventListener('input', () => { 
+            isPlayerValid = false; 
+            nicknameStatus.textContent = ""; 
+            paymentMethods.classList.add('disabled');
+        });
+
+        function payAlert() {
+            if (!isPlayerValid) return;
+            const msg = `Вы выбрали: ${selectedOffer.name
