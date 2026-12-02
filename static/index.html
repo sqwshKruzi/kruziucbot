@@ -185,7 +185,6 @@
                 <button class="pay-btn" onclick="payAlert()"><span>Оплатить СБП</span><span class="pay-icon">📱</span></button>
                 <button class="pay-btn" onclick="payAlert()"><span>Оплатить картой</span><span class="pay-icon">💳</span></button>
                 <button class="pay-btn" onclick="payAlert()"><span>Оплатить криптой</span><span class="pay-icon">🪙</span></button>
-                <!-- НОВАЯ КНОПКА ДЛЯ STARS -->
                 <button class="pay-btn" onclick="payWithStars()" style="background: linear-gradient(90deg, #0088cc 0%, #0055aa 100%); border: none; color: white; font-weight: 700;">
                     <span>Оплатить Telegram Stars</span>
                     <span class="pay-icon">⭐</span>
@@ -444,4 +443,13 @@
             if (!/^\d{6,15}$/.test(playerId)) {
                 nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled'); return;
             }
-            checkBtn.disabled = true; checkBtn.textContent
+            checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
+
+            try {
+                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: playerId }) });
+                const result = await response.json();
+                if (result.ok) {
+                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
+                    paymentMethods.classList.remove('disabled');
+                } else {
+                    nicknameStatus.textContent =
