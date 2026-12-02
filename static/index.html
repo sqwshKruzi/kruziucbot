@@ -39,6 +39,7 @@ body{background:var(--bg);background-attachment:fixed;color:var(--text);padding:
 .p-info{padding:12px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between}
 .p-card .title{font-size:13px;font-weight:800;margin-bottom:4px;color:#fff;line-height:1.2}
 .p-card .price{font-size:16px;font-weight:900;color:var(--acc)}
+.p-card .price-star{font-size:12px;font-weight:700;color:#38bdf8;margin-top:2px}
 .b-select{background:linear-gradient(90deg,#ff007f 0%,#ff8a00 100%);color:white;border:none;padding:6px;font-size:12px;font-weight:600;width:100%;cursor:pointer;text-align:center}
 .f-cart{position:fixed;bottom:0;left:0;right:0;background:rgba(20,15,25,0.95);backdrop-filter:blur(15px);border-top:1px solid var(--border);padding:12px 16px;display:none;justify-content:space-between;align-items:center;z-index:900;animation:sU .3s ease-out;box-shadow:0 -4px 20px rgba(0,0,0,0.5)}
 .f-cart.active{display:flex}
@@ -160,8 +161,9 @@ const chkModal=document.getElementById('chkModal'),pId=document.getElementById('
 const tabs={uc:document.getElementById('tUc'),prime:document.getElementById('tPrime'),wow:document.getElementById('tWow'),pack:document.getElementById('tPack'),pass:document.getElementById('tPass')};
 document.getElementById('privLink').onclick=()=>document.getElementById('privModal').classList.add('active');
 document.getElementById('termLink').onclick=()=>document.getElementById('termModal').classList.add('active');
-const MARKUP=1.05,USD_TO_RUB=84.5;
+const MARKUP=1.05,USD_TO_RUB=84.5,STAR_MULT=120;
 function rPrice(p){let r=parseFloat(p)*MARKUP*USD_TO_RUB;if(r<100)return Math.ceil(r/10)*10-1;if(r<1000)return Math.ceil(r/10)*10-1;return Math.ceil(r/100)*100-1}
+function sPrice(p){return Math.ceil(parseFloat(p)*MARKUP*STAR_MULT)+1}
 function getImg(id){
 if(id.includes('prime_plus'))return B_URL+'Prime%20PLUS.webp';
 if(id.includes('prime'))return B_URL+'Prime.webp';
@@ -184,16 +186,17 @@ else{pCont.innerHTML='<div class="loading">Ошибка загрузки</div>'}
 }
 function swTab(t){curr=t;Object.keys(tabs).forEach(k=>{if(k===t)tabs[k].classList.add('active');else tabs[k].classList.remove('active')});document.getElementById('pWarn').style.display=(t==='pack')?'block':'none';render()}
 function mkCard(o){
-const p=rPrice(o.price_usd);let n=o.name;if(n.includes("UC"))n=n.replace(/\s+/g,'');
+const pR=rPrice(o.price_usd);const pS=sPrice(o.price_usd);
+let n=o.name;if(n.includes("UC"))n=n.replace(/\s+/g,'');
 const d=descs[o.offer_id]||"";const card=document.createElement('div');card.className='p-card aF';
-card.innerHTML=`<div class="p-img-a">${d?`<div class="i-icon" onclick="event.stopPropagation();this.classList.toggle('active')">i</div><div class="i-tip">${d}</div>`:''}<img src="${getImg(o.offer_id)}" class="p-img"></div><div class="p-info"><div><div class="title">${n}</div><div class="price">${p} ₽</div></div></div><div class="b-select">Выбрать</div>`;
-card.onclick=()=>selProd(o,n,p,getImg(o.offer_id),card);return card;
+card.innerHTML=`<div class="p-img-a">${d?`<div class="i-icon" onclick="event.stopPropagation();this.classList.toggle('active')">i</div><div class="i-tip">${d}</div>`:''}<img src="${getImg(o.offer_id)}" class="p-img"></div><div class="p-info"><div><div class="title">${n}</div><div class="price">${pR} ₽</div><div class="price-star">${pS} ⭐</div></div></div><div class="b-select">Выбрать</div>`;
+card.onclick=()=>selProd(o,n,pR,pS,getImg(o.offer_id),card);return card;
 }
-function selProd(o,n,p,img,card){
+function selProd(o,n,pR,pS,img,card){
 document.querySelectorAll('.p-card').forEach(c=>c.classList.remove('sel'));card.classList.add('sel');
-sel={id:o.offer_id,name:n,priceRub:p,priceUsd:(parseFloat(o.price_usd)*MARKUP).toFixed(2),img:img};
-cImg.src=img;cPrice.innerText=p+' ₽';fCart.classList.add('active');
-document.getElementById('mImg').src=img;document.getElementById('mName').innerText=n;document.getElementById('mPrice').innerText=p+' ₽';
+sel={id:o.offer_id,name:n,priceRub:pR,priceStars:pS,priceUsd:(parseFloat(o.price_usd)*MARKUP).toFixed(2),img:img};
+cImg.src=img;cPrice.innerText=pR+' ₽';fCart.classList.add('active');
+document.getElementById('mImg').src=img;document.getElementById('mName').innerText=n;document.getElementById('mPrice').innerText=pR+' ₽ / '+pS+' ⭐';
 valid=false;nickSt.textContent="";pMeth.classList.add('dis');
 }
 function clrSel(){sel=null;document.querySelectorAll('.p-card').forEach(c=>c.classList.remove('sel'));fCart.classList.remove('active');clChk()}
