@@ -163,7 +163,8 @@ document.getElementById('privLink').onclick=()=>document.getElementById('privMod
 document.getElementById('termLink').onclick=()=>document.getElementById('termModal').classList.add('active');
 const MARKUP=1.05,USD_TO_RUB=84.5,STAR_MULT=120;
 function rPrice(p){let r=parseFloat(p)*MARKUP*USD_TO_RUB;if(r<100)return Math.ceil(r/10)*10-1;if(r<1000)return Math.ceil(r/10)*10-1;return Math.ceil(r/100)*100-1}
-function sPrice(p){return Math.ceil(parseFloat(p)*MARKUP*STAR_MULT)+1}
+// ОКРУГЛЯЕМ STARS ДО ДЕСЯТКА (напр. 114 -> 120)
+function sPrice(p){return Math.ceil((parseFloat(p)*MARKUP*STAR_MULT)/10)*10}
 function getImg(id){
 if(id.includes('prime_plus'))return B_URL+'Prime%20PLUS.webp';
 if(id.includes('prime'))return B_URL+'Prime.webp';
