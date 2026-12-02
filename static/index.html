@@ -113,7 +113,6 @@
 <body>
 
     <div class="header">
-        <!-- Замени ссылку на аватарку, если нужно -->
         <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" alt="Avatar" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
         <div class="header-title">
             <h1>KRUZI UC</h1>
@@ -216,7 +215,6 @@
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#2a0845'); tg.setBackgroundColor('#2a0845'); }
 
-        // БАЗОВАЯ ССЫЛКА НА ПАПКУ С КАРТИНКАМИ
         const BASE_IMG_URL = "https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
 
         let allOffers = [];
@@ -262,19 +260,13 @@
             return Math.ceil(rub / 100) * 100 - 1;
         }
 
-        // ФУНКЦИЯ ПОДБОРА КАРТИНКИ ПО ID ТОВАРА
         function getImgSrc(offerId) {
-            // Заменяем подчеркивания на пробелы для совпадения с именами файлов
-            let fileName = offerId.replace(/_/g, ' ');
-            
-            // Особые случаи (ручная настройка под твои файлы)
             if (offerId === 'prime_1_month' || offerId === 'prime_6_months' || offerId === 'prime_12_months') return BASE_IMG_URL + 'Prime.webp';
             if (offerId === 'prime_plus_1_month' || offerId === 'prime_plus_6_months' || offerId === 'prime_plus_12_months') return BASE_IMG_URL + 'Prime%20PLUS.webp';
             if (offerId === 'upgradable_firearm_materials_pack') return BASE_IMG_URL + 'Firearms%20Pack.webp';
             if (offerId === 'first_purchase_pack') return BASE_IMG_URL + 'First%20purchase%20pack.png';
             if (offerId === 'mythic_emblem_pack') return BASE_IMG_URL + 'Mythic%20emblem%20pack.png';
             
-            // Для UC и WOW (у тебя файлы называются "60 uc.png", "60 wow.png")
             if (offerId.includes('_uc')) {
                 const amount = offerId.split('_')[0];
                 return BASE_IMG_URL + amount + '%20uc.png';
@@ -284,7 +276,6 @@
                 return BASE_IMG_URL + amount + '%20wow.png';
             }
 
-            // Заглушка, если картинка не найдена
             return "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
         }
 
@@ -446,4 +437,22 @@
             checkBtn.disabled = true; checkBtn.textContent = "Проверка..."; nicknameStatus.textContent = "";
 
             try {
-                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: player
+                const response = await fetch('/api/validate-player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: playerId }) });
+                const result = await response.json();
+                if (result.ok) {
+                    nicknameStatus.textContent = `✅ Игрок: ${result.nickname || "ID существует"}`; nicknameStatus.className = "status-success"; isPlayerValid = true;
+                    paymentMethods.classList.remove('disabled');
+                } else {
+                    nicknameStatus.textContent = `❌ ${result.error || "ID не найден"}`; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
+                }
+            } catch (error) {
+                nicknameStatus.textContent = "❌ Ошибка проверки"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled');
+            } finally {
+                checkBtn.disabled = false; checkBtn.textContent = "Проверить";
+            }
+        };
+
+        playerIdInput.addEventListener('input', () => { 
+            isPlayerValid = false; 
+            nicknameStatus.textContent = ""; 
+           
