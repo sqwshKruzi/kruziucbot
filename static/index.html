@@ -102,8 +102,8 @@
         .pay-btn:active { background: rgba(255,255,255,0.15); }
         .pay-icon { font-size: 18px; }
 
-        .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; }
-        .footer a { color: var(--text-muted); text-decoration: underline; margin: 0 5px; cursor: pointer; }
+        .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+        .footer a { color: var(--text-muted); text-decoration: underline; cursor: pointer; }
         .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
     </style>
 </head>
@@ -144,7 +144,8 @@
     </div>
 
     <div class="footer">
-        <a id="privacyLink">Политика конфиденциальности</a> · <a id="termsLink">Пользовательское соглашение</a>
+        <a id="privacyLink">Политика конфиденциальности</a>
+        <a id="termsLink">Пользовательское соглашение</a>
     </div>
 
     <div class="floating-cart" id="floatingCart">
