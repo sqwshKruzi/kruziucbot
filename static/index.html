@@ -127,7 +127,7 @@
         <button class="tab-btn" id="tabPrime" onclick="switchTab('prime')">Prime</button>
         <button class="tab-btn" id="tabWow" onclick="switchTab('wow')">WOW</button>
         <button class="tab-btn" id="tabPack" onclick="switchTab('pack')">Наборы</button>
-        <button class="tab-btn" id="tabPass" onclick="switchTab('pass')">Royal Pass</button>
+        <button class="tab-btn" id="tabPass" onclick="switchTab('pass')">Elite Pass</button>
     </div>
 
     <div id="packWarning" class="pack-warning" style="display:none;">
@@ -403,18 +403,22 @@
             if (currentTab === 'pack') {
                 productsContainer.style.display = 'none';
                 dualContainer.style.display = 'grid';
-                leftColumn.innerHTML = '<div class="col-title">Наборы</div>';
-                rightColumn.innerHTML = ''; 
                 
-                const packOffers = allOffers.filter(offer => 
-                    (offer.offer_id.includes('pack') || offer.offer_id.includes('weekly_mythic')) && 
-                    !offer.offer_id.includes('elite_pass') && 
-                    offer.offer_id !== 'weekly_deal_pack_1' && 
-                    offer.offer_id !== 'weekly_deal_pack_2'
-                );
-                
-                packOffers.forEach(offer => {
-                    leftColumn.appendChild(createCard(offer)); 
+                // Распределяем наборы по колонкам
+                leftColumn.innerHTML = '';
+                rightColumn.innerHTML = '';
+
+                const packMap = {
+                    'first_purchase_pack': leftColumn,
+                    'upgradable_firearm_materials_pack': rightColumn,
+                    'mythic_emblem_pack': leftColumn,
+                    'weekly_mythic_emblem_value_pack': rightColumn
+                };
+
+                allOffers.forEach(offer => {
+                    if (packMap[offer.offer_id]) {
+                        packMap[offer.offer_id].appendChild(createCard(offer));
+                    }
                 });
                 return;
             }
