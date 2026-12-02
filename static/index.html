@@ -246,8 +246,9 @@
         document.getElementById('privacyLink').onclick = () => document.getElementById('privacyModal').classList.add('active');
         document.getElementById('termsLink').onclick = () => document.getElementById('termsModal').classList.add('active');
 
+        // ОБНОВЛЕННЫЙ КУРС
         const MARKUP = 1.05;
-        const USD_TO_RUB = 83.0;
+        const USD_TO_RUB = 84.5;
 
         function getRetailRub(priceUsd) {
             const usd = parseFloat(priceUsd);
@@ -404,7 +405,6 @@
                 productsContainer.style.display = 'none';
                 dualContainer.style.display = 'grid';
                 
-                // Распределяем наборы по колонкам
                 leftColumn.innerHTML = '';
                 rightColumn.innerHTML = '';
 
