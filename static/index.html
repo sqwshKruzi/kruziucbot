@@ -1,447 +1,252 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>KRUZI UC</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        :root {
-            --bg-gradient: linear-gradient(135deg, #2a0845 0%, #6441A5 50%, #f59e0b 100%);
-            --card-bg: rgba(30, 20, 40, 0.7);
-            --text-main: #ffffff;
-            --text-muted: #cccccc;
-            --accent: #f59e0b;
-            --border-color: rgba(255, 255, 255, 0.15);
-            --green-accent: #10b981;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        body { background: var(--bg-gradient); background-attachment: fixed; color: var(--text-main); padding: 16px; padding-bottom: 100px; -webkit-tap-highlight-color: transparent; min-height: 100vh; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-        .animate-fade { animation: fadeIn 0.3s ease-out forwards; }
-
-        .header { display: flex; align-items: center; margin-bottom: 24px; gap: 12px; }
-        .avatar-img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); background: #333; }
-        .header-title h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-        .header-title p { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
-
-        .hero { background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px); padding: 20px; border-radius: 16px; margin-bottom: 24px; border: 1px solid var(--border-color); }
-        .hero h2 { font-size: 22px; margin-bottom: 8px; line-height: 1.3; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-        .hero p { font-size: 14px; color: var(--text-muted); line-height: 1.4; }
-
-        .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
-        .tabs::-webkit-scrollbar { display: none; }
-        .tab-btn { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: var(--text-muted); padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; backdrop-filter: blur(5px); }
-        .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #121212; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
-
-        .pack-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 13px; color: #fbbf24; line-height: 1.4; }
-
-        .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
-        .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-        .grid-column { display: flex; flex-direction: column; gap: 12px; }
-        .col-title { font-size: 13px; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 4px; text-transform: uppercase; }
-
-        .product-card { background: var(--card-bg); backdrop-filter: blur(10px); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.1s, border-color 0.2s; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
-        .product-card:active { transform: scale(0.97); }
-        .product-card.selected { border-color: var(--accent); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
-        
-        .product-image-area { height: 80px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); position: relative; padding: 8px; }
-        .product-img { width: 100%; height: 100%; object-fit: contain; }
-        
-        .info-icon { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--accent); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; font-style: italic; cursor: help; z-index: 2; }
-        .info-tooltip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 200px; background: rgba(0,0,0,0.95); color: #fff; padding: 10px; border-radius: 8px; font-size: 11px; line-height: 1.4; text-align: left; border: 1px solid var(--accent); z-index: 10; display: none; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-        .info-icon:hover + .info-tooltip, .info-icon.active + .info-tooltip { display: block; }
-
-        .product-info { padding: 12px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-        .product-card .title { font-size: 13px; font-weight: 800; margin-bottom: 4px; color: #fff; line-height: 1.2; }
-        .product-card .price-rub { font-size: 16px; font-weight: 900; color: var(--accent); }
-        .btn-select { background: linear-gradient(90deg, #ff007f 0%, #ff8a00 100%); color: white; border: none; padding: 6px; font-size: 12px; font-weight: 600; width: 100%; cursor: pointer; text-align: center; }
-
-        .floating-cart { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(20, 15, 25, 0.95); backdrop-filter: blur(15px); border-top: 1px solid var(--border-color); padding: 12px 16px; display: none; justify-content: space-between; align-items: center; z-index: 900; animation: slideUp 0.3s ease-out; box-shadow: 0 -4px 20px rgba(0,0,0,0.5); }
-        .floating-cart.active { display: flex; }
-        .cart-info { display: flex; align-items: center; gap: 10px; }
-        .cart-img { width: 36px; height: 36px; object-fit: contain; background: rgba(255,255,255,0.1); border-radius: 8px; padding: 4px; }
-        .cart-details { display: flex; flex-direction: column; }
-        .cart-title { font-size: 12px; color: var(--text-muted); }
-        .cart-price { font-size: 16px; font-weight: 800; color: #fff; }
-        .cart-actions { display: flex; gap: 8px; align-items: center; }
-        .btn-clear { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
-        .btn-buy { background: var(--green-accent); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4); }
-
-        .checkout-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: flex-end; z-index: 1000; padding: 0; }
-        .checkout-modal.active { display: flex; }
-        .checkout-content { background: var(--card-bg); border-top-left-radius: 20px; border-top-right-radius: 20px; border-top: 1px solid var(--border-color); width: 100%; max-width: 500px; padding: 24px 20px 32px 20px; position: relative; animation: slideUp 0.3s ease-out; box-shadow: 0 -10px 40px rgba(0,0,0,0.5); }
-        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
-        .checkout-title { font-size: 18px; font-weight: 800; margin-bottom: 16px; text-align: left; }
-        
-        .order-summary { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border-color); }
-        .order-img { width: 40px; height: 40px; object-fit: contain; }
-        .order-info { display: flex; flex-direction: column; }
-        .order-name { font-size: 14px; font-weight: 600; color: #fff; }
-        .order-price { font-size: 16px; font-weight: 800; color: var(--accent); }
-
-        .input-label { display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-muted); font-weight: 600; }
-        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
-
-        .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
-        .custom-input { flex: 1; background-color: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: var(--text-main); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.2s; }
-        .custom-input:focus { border-color: var(--accent); }
-        .btn-check { background-color: rgba(255,255,255,0.1); border: 1px solid var(--border-color); color: var(--accent); padding: 14px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
-        .btn-check:disabled { opacity: 0.5; }
-        
-        #nicknameStatus { font-size: 13px; min-height: 20px; margin-bottom: 16px; text-align: left; }
-        .status-success { color: #4ade80; text-shadow: 0 1px 2px #000; }
-        .status-error { color: #f87171; text-shadow: 0 1px 2px #000; }
-
-        .payment-methods { display: flex; flex-direction: column; gap: 10px; transition: opacity 0.3s; }
-        .payment-methods.disabled { opacity: 0.4; pointer-events: none; filter: grayscale(1); }
-        
-        .pay-btn { background: rgba(255,255,255,0.08); border: 1px solid var(--border-color); padding: 14px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
-        .pay-btn:active { background: rgba(255,255,255,0.15); }
-        .pay-icon { font-size: 18px; }
-
-        .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
-        .footer a { color: var(--text-muted); text-decoration: underline; cursor: pointer; }
-        .loading { text-align: center; color: var(--text-muted); grid-column: span 2; padding: 20px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KRUZI UC</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:linear-gradient(135deg,#2a0845 0%,#6441A5 50%,#f59e0b 100%);--card:rgba(30,20,40,0.7);--text:#fff;--muted:#ccc;--acc:#f59e0b;--border:rgba(255,255,255,0.15);--green:#10b981}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);background-attachment:fixed;color:var(--text);padding:16px;padding-bottom:100px;min-height:100vh}
+@keyframes fI{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sU{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.aF{animation:fI .3s ease-out forwards}
+.header{display:flex;align-items:center;margin-bottom:24px;gap:12px}
+.avatar-img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--acc);background:#333}
+.header-title h1{font-size:20px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
+.header-title p{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.hero{background:rgba(0,0,0,0.4);backdrop-filter:blur(10px);padding:20px;border-radius:16px;margin-bottom:24px;border:1px solid var(--border)}
+.hero h2{font-size:22px;margin-bottom:8px;line-height:1.3;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
+.hero p{font-size:14px;color:var(--muted);line-height:1.4}
+.tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:1;background:rgba(0,0,0,0.4);border:1px solid var(--border);color:var(--muted);padding:12px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap;backdrop-filter:blur(5px)}
+.tab-btn.active{background:var(--acc);border-color:var(--acc);color:#121212;box-shadow:0 4px 15px rgba(245,158,11,0.4)}
+.p-warn{background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:12px;margin-bottom:16px;font-size:13px;color:#fbbf24;line-height:1.4}
+.p-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.g-col{display:flex;flex-direction:column;gap:12px}
+.c-title{font-size:13px;font-weight:700;color:var(--acc);text-align:center;margin-bottom:4px;text-transform:uppercase}
+.p-card{background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .1s,border-color .2s;display:flex;flex-direction:column;position:relative;box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+.p-card:active{transform:scale(.97)}
+.p-card.sel{border-color:var(--acc);box-shadow:0 0 15px rgba(245,158,11,0.4)}
+.p-img-a{height:80px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.05);position:relative;padding:8px}
+.p-img{width:100%;height:100%;object-fit:contain}
+.i-icon{position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);border:1px solid var(--border);color:var(--acc);width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;font-style:italic;cursor:help;z-index:2}
+.i-tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:200px;background:rgba(0,0,0,0.95);color:#fff;padding:10px;border-radius:8px;font-size:11px;line-height:1.4;text-align:left;border:1px solid var(--acc);z-index:10;display:none;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.5)}
+.i-icon:hover+.i-tip,.i-icon.active+.i-tip{display:block}
+.p-info{padding:12px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.p-card .title{font-size:13px;font-weight:800;margin-bottom:4px;color:#fff;line-height:1.2}
+.p-card .price{font-size:16px;font-weight:900;color:var(--acc)}
+.b-select{background:linear-gradient(90deg,#ff007f 0%,#ff8a00 100%);color:white;border:none;padding:6px;font-size:12px;font-weight:600;width:100%;cursor:pointer;text-align:center}
+.f-cart{position:fixed;bottom:0;left:0;right:0;background:rgba(20,15,25,0.95);backdrop-filter:blur(15px);border-top:1px solid var(--border);padding:12px 16px;display:none;justify-content:space-between;align-items:center;z-index:900;animation:sU .3s ease-out;box-shadow:0 -4px 20px rgba(0,0,0,0.5)}
+.f-cart.active{display:flex}
+.c-info{display:flex;align-items:center;gap:10px}
+.c-img{width:36px;height:36px;object-fit:contain;background:rgba(255,255,255,0.1);border-radius:8px;padding:4px}
+.c-details{display:flex;flex-direction:column}
+.c-title2{font-size:12px;color:var(--muted)}
+.c-price{font-size:16px;font-weight:800;color:#fff}
+.c-actions{display:flex;gap:8px;align-items:center}
+.b-clear{background:rgba(255,255,255,0.1);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.b-buy{background:var(--green);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 10px rgba(16,185,129,0.4)}
+.chk-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(5px);display:none;justify-content:center;align-items:flex-end;z-index:1000;padding:0}
+.chk-modal.active{display:flex}
+.chk-content{background:var(--card);border-top-left-radius:20px;border-top-right-radius:20px;border-top:1px solid var(--border);width:100%;max-width:500px;padding:24px 20px 32px;position:relative;animation:sU .3s ease-out;box-shadow:0 -10px 40px rgba(0,0,0,0.5)}
+.m-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer}
+.chk-title{font-size:18px;font-weight:800;margin-bottom:16px;text-align:left}
+.o-sum{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.05);padding:12px;border-radius:12px;margin-bottom:20px;border:1px solid var(--border)}
+.o-img{width:40px;height:40px;object-fit:contain}
+.o-info{display:flex;flex-direction:column}
+.o-name{font-size:14px;font-weight:600;color:#fff}
+.o-price{font-size:16px;font-weight:800;color:var(--acc)}
+.i-label{display:block;font-size:14px;margin-bottom:8px;color:var(--muted);font-weight:600}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.i-row{display:flex;gap:8px;margin-bottom:8px}
+.c-input{flex:1;background-color:rgba(0,0,0,0.5);border:1px solid var(--border);color:var(--text);padding:14px;border-radius:12px;font-size:16px;outline:none;transition:border-color .2s}
+.c-input:focus{border-color:var(--acc)}
+.b-check{background-color:rgba(255,255,255,0.1);border:1px solid var(--border);color:var(--acc);padding:14px 20px;border-radius:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s}
+.b-check:disabled{opacity:.5}
+#nick-st{font-size:13px;min-height:20px;margin-bottom:16px;text-align:left}
+.st-ok{color:#4ade80;text-shadow:0 1px 2px #000}
+.st-err{color:#f87171;text-shadow:0 1px 2px #000}
+.p-methods{display:flex;flex-direction:column;gap:10px;transition:opacity .3s}
+.p-methods.dis{opacity:.4;pointer-events:none;filter:grayscale(1)}
+.p-btn{background:rgba(255,255,255,0.08);border:1px solid var(--border);padding:14px;border-radius:12px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background .2s}
+.p-btn:active{background:rgba(255,255,255,0.15)}
+.p-icon{font-size:18px}
+.footer{text-align:center;font-size:12px;color:var(--muted);margin-top:20px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.footer a{color:var(--muted);text-decoration:underline;cursor:pointer}
+.loading{text-align:center;color:var(--muted);grid-column:span 2;padding:20px}
+</style>
 </head>
 <body>
-
-    <div class="header">
-        <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" alt="Avatar" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
-        <div class="header-title">
-            <h1>KRUZI UC</h1>
-            <p>Магазин PUBG Mobile</p>
-        </div>
-    </div>
-
-    <div class="hero">
-        <h2>Пополняй UC<br>быстро и удобно</h2>
-        <p>Выбирай набор и указывай свой игровой ID. Автоматическая доставка.</p>
-    </div>
-
-    <div class="tabs">
-        <button class="tab-btn active" id="tabUc" onclick="switchTab('uc')">UC</button>
-        <button class="tab-btn" id="tabPrime" onclick="switchTab('prime')">Prime</button>
-        <button class="tab-btn" id="tabWow" onclick="switchTab('wow')">WOW</button>
-        <button class="tab-btn" id="tabPack" onclick="switchTab('pack')">Наборы</button>
-        <button class="tab-btn" id="tabPass" onclick="switchTab('pass')">Elite Pass</button>
-    </div>
-
-    <div id="packWarning" class="pack-warning" style="display:none;">
-        ⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.
-    </div>
-
-    <div class="products-grid" id="products">
-        <div class="loading">Загружаем товары...</div>
-    </div>
-
-    <div class="dual-grid" id="dualProducts" style="display:none;">
-        <div class="grid-column" id="leftColumn"></div>
-        <div class="grid-column" id="rightColumn"></div>
-    </div>
-
-    <div class="footer">
-        <a id="privacyLink">Политика конфиденциальности</a>
-        <a id="termsLink">Пользовательское соглашение</a>
-    </div>
-
-    <div class="floating-cart" id="floatingCart">
-        <div class="cart-info">
-            <img src="" id="cartImg" class="cart-img" alt="Товар">
-            <div class="cart-details">
-                <div class="cart-title" id="cartTitle">Товаров: 1</div>
-                <div class="cart-price" id="cartPrice">0 ₽</div>
-            </div>
-        </div>
-        <div class="cart-actions">
-            <button class="btn-clear" id="btnClear" onclick="clearSelection()">✕</button>
-            <button class="btn-buy" onclick="openCheckout()">Перейти к покупке</button>
-        </div>
-    </div>
-
-    <div class="checkout-modal" id="checkoutModal">
-        <div class="checkout-content">
-            <button class="modal-close" onclick="closeCheckout()">&times;</button>
-            <div class="checkout-title">Оформление заказа</div>
-            
-            <div class="order-summary">
-                <img src="" id="modalOrderImg" class="order-img" alt="Товар">
-                <div class="order-info">
-                    <div class="order-name" id="modalOrderName">Название</div>
-                    <div class="order-price" id="modalOrderPrice">0 ₽</div>
-                </div>
-            </div>
-
-            <label class="input-label">Ваш ID:</label>
-            <div class="input-row">
-                <input type="number" id="playerId" class="custom-input" placeholder="Введите Player ID">
-                <button id="checkBtn" class="btn-check">Проверить</button>
-            </div>
-            <div id="nicknameStatus"></div>
-
-            <div class="payment-methods disabled" id="paymentMethods">
-                <button class="pay-btn" onclick="payAlert()"><span>Оплатить СБП</span><span class="pay-icon">📱</span></button>
-                <button class="pay-btn" onclick="payAlert()"><span>Оплатить картой</span><span class="pay-icon">💳</span></button>
-                <button class="pay-btn" onclick="payAlert()"><span>Оплатить криптой</span><span class="pay-icon">🪙</span></button>
-                <button class="pay-btn" onclick="payWithStars()" style="background: linear-gradient(90deg, #0088cc 0%, #0055aa 100%); border: none; color: white; font-weight: 700;">
-                    <span>Оплатить Telegram Stars</span>
-                    <span class="pay-icon">⭐</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div class="checkout-modal" id="privacyModal" style="align-items:center;">
-        <div class="checkout-content" style="border-radius: 20px; max-height: 80vh; overflow-y: auto;">
-            <button class="modal-close" onclick="document.getElementById('privacyModal').classList.remove('active')">&times;</button>
-            <h3>Политика конфиденциальности</h3>
-            <p style="font-size:13px; margin-top:12px; color:#ccc; line-height:1.5;">1. Мы собираем только ваш Player ID и историю заказов для выполнения пополнения и поддержки.</p>
-            <p style="font-size:13px; margin-top:8px; color:#ccc; line-height:1.5;">2. Ваши данные не передаются третьим лицам, кроме поставщика услуг (FazerCards).</p>
-            <p style="font-size:13px; margin-top:8px; color:#ccc; line-height:1.5;">3. Мы не храним платежные данные.</p>
-        </div>
-    </div>
-
-    <div class="checkout-modal" id="termsModal" style="align-items:center;">
-        <div class="checkout-content" style="border-radius: 20px; max-height: 80vh; overflow-y: auto;">
-            <button class="modal-close" onclick="document.getElementById('termsModal').classList.remove('active')">&times;</button>
-            <h3>Пользовательское соглашение</h3>
-            <p style="font-size:13px; margin-top:12px; color:#ccc; line-height:1.5;">1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
-            <p style="font-size:13px; margin-top:8px; color:#ccc; line-height:1.5;">2. Возврат средств за пополнение неверного ID не производится.</p>
-        </div>
-    </div>
-
-    <script>
-        const tg = window.Telegram?.WebApp;
-        if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#2a0845'); tg.setBackgroundColor('#2a0845'); }
-
-        const BASE_IMG_URL = "https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
-
-        let allOffers = [];
-        let currentTab = 'uc';
-        let selectedOffer = null;
-        let isPlayerValid = false;
-        
-        const productsContainer = document.getElementById('products');
-        const dualContainer = document.getElementById('dualProducts');
-        const leftColumn = document.getElementById('leftColumn');
-        const rightColumn = document.getElementById('rightColumn');
-        
-        const cartPanel = document.getElementById('floatingCart');
-        const cartImg = document.getElementById('cartImg');
-        const cartPrice = document.getElementById('cartPrice');
-        const packWarning = document.getElementById('packWarning');
-        
-        const checkoutModal = document.getElementById('checkoutModal');
-        const playerIdInput = document.getElementById('playerId');
-        const checkBtn = document.getElementById('checkBtn');
-        const nicknameStatus = document.getElementById('nicknameStatus');
-        const paymentMethods = document.getElementById('paymentMethods');
-
-        const tabs = { 
-            uc: document.getElementById('tabUc'), 
-            prime: document.getElementById('tabPrime'), 
-            wow: document.getElementById('tabWow'), 
-            pack: document.getElementById('tabPack'),
-            pass: document.getElementById('tabPass')
-        };
-
-        document.getElementById('privacyLink').onclick = () => document.getElementById('privacyModal').classList.add('active');
-        document.getElementById('termsLink').onclick = () => document.getElementById('termsModal').classList.add('active');
-
-        const MARKUP = 1.05;
-        const USD_TO_RUB = 84.5;
-
-        function getRetailRub(priceUsd) {
-            const usd = parseFloat(priceUsd);
-            const rub = usd * MARKUP * USD_TO_RUB;
-            if (rub < 100) return Math.ceil(rub / 10) * 10 - 1; 
-            if (rub < 1000) return Math.ceil(rub / 10) * 10 - 1; 
-            return Math.ceil(rub / 100) * 100 - 1;
-        }
-
-        function getImgSrc(offerId) {
-            if (offerId === 'prime_1_month' || offerId === 'prime_6_months' || offerId === 'prime_12_months') return BASE_IMG_URL + 'Prime.webp';
-            if (offerId === 'prime_plus_1_month' || offerId === 'prime_plus_6_months' || offerId === 'prime_plus_12_months') return BASE_IMG_URL + 'Prime%20PLUS.webp';
-            if (offerId === 'upgradable_firearm_materials_pack') return BASE_IMG_URL + 'Firearms%20Pack.webp';
-            if (offerId === 'first_purchase_pack') return BASE_IMG_URL + 'First%20purchase%20pack.png';
-            if (offerId === 'mythic_emblem_pack') return BASE_IMG_URL + 'Mythic%20emblem%20pack.png';
-            if (offerId === 'weekly_mythic_emblem_value_pack') return BASE_IMG_URL + 'Weekly%20Myhtic%20Emblem.png';
-            if (offerId.includes('elite_pass')) return BASE_IMG_URL + 'Elite%20Pass.png';
-            
-            if (offerId.includes('_uc')) {
-                const amount = offerId.split('_')[0];
-                return BASE_IMG_URL + amount + '%20uc.png';
-            }
-            if (offerId.includes('_wow_coins')) {
-                const amount = offerId.split('_')[0];
-                return BASE_IMG_URL + amount + '%20wow.png';
-            }
-
-            return "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
-        }
-
-        const packDescriptions = {
-            'prime_1_month': 'Сразу: 60 UC. Ежедневно (30 дней): 3 UC и 5 RP. Итог: 150 UC и 150 RP.',
-            'prime_6_months': 'Сразу: 360 UC. Ежедневно: 3 UC и 5 RP. Итог: 900 UC и 900 RP.',
-            'prime_12_months': 'Сразу: 720 UC. Ежедневно: 3 UC и 5 RP. Итог: 1800 UC и 1800 RP.',
-            'prime_plus_1_month': 'Сразу: 660 UC и 300 RP. Ежедневно (30 дней): 8 UC, 10 RP и 50 AG. Итог: 900 UC, 600 RP, 1500 AG.',
-            'prime_plus_6_months': 'Сразу: 3960 UC и 1800 RP. Ежедневно (180 дней): 8 UC, 10 RP и 50 AG. Итог: 5400 UC, 3600 RP, 9000 AG.',
-            'prime_plus_12_months': 'Сразу: 7920 UC и 3600 RP. Ежедневно (360 дней): 8 UC, 10 RP и 50 AG. Итог: 10800 UC, 7200 RP, 18000 AG.',
-            'first_purchase_pack': 'Сразу: 90 UC и 100 AG. Далее 8 раз по 10 UC и 100 AG. Итог: 170 UC и 900 AG.',
-            'upgradable_firearm_materials_pack': 'Сразу: 180 UC и 1 фрагмент. Далее 8 раз по 1 фрагменту. Итог: 180 UC и 9 фрагментов.',
-            'mythic_emblem_pack': 'Сразу: 300 UC и 15 фрагментов. Далее 8 раз по 8 фрагментов. Итог: 300 UC и 79 фрагментов.',
-            'weekly_mythic_emblem_value_pack': 'Вы получаете 1 мифическую эмблему. Это еженедельный набор, его можно покупать каждую неделю.'
-        };
-
-        async function loadCatalog() {
-            try {
-                const response = await fetch('/api/catalog');
-                const data = await response.json();
-                if (data.ok && data.offers) { allOffers = data.offers; renderProducts(); }
-                else { productsContainer.innerHTML = '<div class="loading">Ошибка загрузки.</div>'; }
-            } catch (error) { productsContainer.innerHTML = '<div class="loading">Ошибка сети.</div>'; }
-        }
-
-        function switchTab(tab) {
-            currentTab = tab;
-            Object.keys(tabs).forEach(k => { if (k === tab) tabs[k].classList.add('active'); else tabs[k].classList.remove('active'); });
-            packWarning.style.display = (tab === 'pack') ? 'block' : 'none';
-            renderProducts();
-        }
-
-        function createCard(offer) {
-            const priceRub = getRetailRub(offer.price_usd);
-            let displayName = offer.name;
-            if (displayName.includes("UC")) displayName = displayName.replace(/\s+/g, '');
-            
-            const imgSrc = getImgSrc(offer.offer_id);
-            const desc = packDescriptions[offer.offer_id] || "";
-
-            const card = document.createElement('div');
-            card.className = 'product-card animate-fade';
-            
-            const infoHtml = desc ? `
-                <div class="info-icon" onclick="event.stopPropagation(); this.classList.toggle('active');">i</div>
-                <div class="info-tooltip">${desc}</div>
-            ` : '';
-
-            card.innerHTML = `
-                <div class="product-image-area">
-                    ${infoHtml}
-                    <img src="${imgSrc}" class="product-img" alt="${displayName}">
-                </div>
-                <div class="product-info"><div><div class="title">${displayName}</div><div class="price-rub">${priceRub} ₽</div></div></div>
-                <div class="btn-select">Выбрать</div>
-            `;
-
-            card.onclick = () => selectProduct(offer, displayName, priceRub, imgSrc, card);
-            return card;
-        }
-
-        function selectProduct(offer, name, price, img, cardElement) {
-            document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
-            cardElement.classList.add('selected');
-
-            selectedOffer = {
-                id: offer.offer_id,
-                name: name,
-                priceRub: price,
-                priceUsd: (parseFloat(offer.price_usd) * MARKUP).toFixed(2),
-                img: img
-            };
-
-            cartImg.src = img;
-            cartPrice.innerText = `${price} ₽`;
-            cartPanel.classList.add('active');
-            
-            document.getElementById('modalOrderImg').src = img;
-            document.getElementById('modalOrderName').innerText = name;
-            document.getElementById('modalOrderPrice').innerText = `${price} ₽`;
-
-            isPlayerValid = false;
-            nicknameStatus.textContent = "";
-            paymentMethods.classList.add('disabled');
-        }
-
-        function clearSelection() {
-            selectedOffer = null;
-            document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
-            cartPanel.classList.remove('active');
-            closeCheckout();
-        }
-
-        function openCheckout() {
-            if (!selectedOffer) return;
-            checkoutModal.classList.add('active');
-        }
-
-        function closeCheckout() {
-            checkoutModal.classList.remove('active');
-        }
-
-        function renderProducts() {
-            productsContainer.innerHTML = ''; 
-            leftColumn.innerHTML = '';
-            rightColumn.innerHTML = '';
-
-            if (currentTab === 'prime') {
-                productsContainer.style.display = 'none';
-                dualContainer.style.display = 'grid';
-                leftColumn.innerHTML = '<div class="col-title">Prime</div>';
-                rightColumn.innerHTML = '<div class="col-title">Prime Plus</div>';
-                const primeOffers = allOffers.filter(offer => offer.offer_id.includes('prime'));
-                primeOffers.sort((a, b) => {
-                    const getMonths = (id) => id.includes('1_month') ? 1 : (id.includes('6_months') ? 6 : 12);
-                    return getMonths(a.offer_id) - getMonths(b.offer_id);
-                });
-                primeOffers.forEach(offer => {
-                    const card = createCard(offer);
-                    if (offer.offer_id.includes('prime_plus')) rightColumn.appendChild(card);
-                    else leftColumn.appendChild(card);
-                });
-                return;
-            }
-
-            if (currentTab === 'pack') {
-                productsContainer.style.display = 'none';
-                dualContainer.style.display = 'grid';
-                
-                leftColumn.innerHTML = '';
-                rightColumn.innerHTML = '';
-
-                const packMap = {
-                    'first_purchase_pack': leftColumn,
-                    'upgradable_firearm_materials_pack': rightColumn,
-                    'mythic_emblem_pack': leftColumn,
-                    'weekly_mythic_emblem_value_pack': rightColumn
-                };
-
-                allOffers.forEach(offer => {
-                    if (packMap[offer.offer_id]) {
-                        packMap[offer.offer_id].appendChild(createCard(offer));
-                    }
-                });
-                return;
-            }
-
-            productsContainer.style.display = 'grid';
-            dualContainer.style.display = 'none';
-            const filtered = allOffers.filter(offer => {
-                const id = offer.offer_id;
-                if (currentTab === 'uc') return id.includes('_uc');
-                if (currentTab === 'wow') return id.includes('wow');
-                if (currentTab === 'pass') return id.includes('elite_pass');
-                return false;
-            });
-            filtered.forEach(offer => productsContainer.appendChild(createCard(offer)));
-        }
-
-        checkBtn.onclick = async () => {
-            const playerId = playerIdInput.value.trim();
-            if (!/^\d{6,15}$/.test(playerId)) {
-                nicknameStatus.textContent = "Введите ID (только цифры)"; nicknameStatus.className = "status-error"; isPlayerValid = false; paymentMethods.classList.add('disabled'); return;
-            }
-            checkBtn.disabled = true; check
+<div class="header">
+<img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
+<div class="header-title"><h1>KRUZI UC</h1><p>Магазин PUBG Mobile</p></div>
+</div>
+<div class="hero"><h2>Пополняй UC<br>быстро и удобно</h2><p>Выбирай набор и указывай свой игровой ID. Автоматическая доставка.</p></div>
+<div class="tabs">
+<button class="tab-btn active" id="tUc" onclick="swTab('uc')">UC</button>
+<button class="tab-btn" id="tPrime" onclick="swTab('prime')">Prime</button>
+<button class="tab-btn" id="tWow" onclick="swTab('wow')">WOW</button>
+<button class="tab-btn" id="tPack" onclick="swTab('pack')">Наборы</button>
+<button class="tab-btn" id="tPass" onclick="swTab('pass')">Elite Pass</button>
+</div>
+<div id="pWarn" class="p-warn" style="display:none;">⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.</div>
+<div class="p-grid" id="prods"><div class="loading">Загружаем товары...</div></div>
+<div class="d-grid" id="dProds" style="display:none;"><div class="g-col" id="colL"></div><div class="g-col" id="colR"></div></div>
+<div class="footer">
+<a id="privLink">Политика конфиденциальности</a>
+<a id="termLink">Пользовательское соглашение</a>
+</div>
+<div class="f-cart" id="fCart">
+<div class="c-info">
+<img src="" id="cImg" class="c-img">
+<div class="c-details"><div class="c-title2" id="cTitle">Товаров: 1</div><div class="c-price" id="cPrice">0 ₽</div></div>
+</div>
+<div class="c-actions">
+<button class="b-clear" onclick="clrSel()">✕</button>
+<button class="b-buy" onclick="opChk()">Перейти к покупке</button>
+</div>
+</div>
+<div class="chk-modal" id="chkModal">
+<div class="chk-content">
+<button class="m-close" onclick="clChk()">&times;</button>
+<div class="chk-title">Оформление заказа</div>
+<div class="o-sum">
+<img src="" id="mImg" class="o-img">
+<div class="o-info"><div class="o-name" id="mName">Название</div><div class="o-price" id="mPrice">0 ₽</div></div>
+</div>
+<label class="i-label">Ваш ID:</label>
+<div class="i-row">
+<input type="number" id="pId" class="c-input" placeholder="Введите Player ID">
+<button id="cBtn" class="b-check" onclick="valId()">Проверить</button>
+</div>
+<div id="nick-st"></div>
+<div class="p-methods dis" id="pMethods">
+<button class="p-btn" onclick="pAlert()"><span>Оплатить СБП</span><span class="p-icon">📱</span></button>
+<button class="p-btn" onclick="pAlert()"><span>Оплатить картой</span><span class="p-icon">💳</span></button>
+<button class="p-btn" onclick="pAlert()"><span>Оплатить криптой</span><span class="p-icon">🪙</span></button>
+<button class="p-btn" onclick="payStars()" style="background:linear-gradient(90deg,#0088cc 0%,#0055aa 100%);border:none;font-weight:700;"><span>Оплатить Telegram Stars</span><span class="p-icon">⭐</span></button>
+</div>
+</div>
+</div>
+<div class="chk-modal" id="privModal" style="align-items:center;">
+<div class="chk-content" style="border-radius:20px;max-height:80vh;overflow-y:auto;">
+<button class="m-close" onclick="document.getElementById('privModal').classList.remove('active')">&times;</button>
+<h3>Политика конфиденциальности</h3>
+<p style="font-size:13px;margin-top:12px;color:#ccc;">1. Мы собираем только ваш Player ID и историю заказов для выполнения пополнения.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;">2. Ваши данные не передаются третьим лицам, кроме FazerCards.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;">3. Мы не храним платежные данные.</p>
+</div>
+</div>
+<div class="chk-modal" id="termModal" style="align-items:center;">
+<div class="chk-content" style="border-radius:20px;max-height:80vh;overflow-y:auto;">
+<button class="m-close" onclick="document.getElementById('termModal').classList.remove('active')">&times;</button>
+<h3>Пользовательское соглашение</h3>
+<p style="font-size:13px;margin-top:12px;color:#ccc;">1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;">2. Возврат средств за пополнение неверного ID не производится.</p>
+</div>
+</div>
+<script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#2a0845');tg.setBackgroundColor('#2a0845')}
+const B_URL="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
+let all=[],curr='uc',sel=null,valid=false;
+const pCont=document.getElementById('prods'),dCont=document.getElementById('dProds'),colL=document.getElementById('colL'),colR=document.getElementById('colR');
+const fCart=document.getElementById('fCart'),cImg=document.getElementById('cImg'),cPrice=document.getElementById('cPrice');
+const chkModal=document.getElementById('chkModal'),pId=document.getElementById('pId'),nickSt=document.getElementById('nick-st'),pMeth=document.getElementById('pMethods');
+const tabs={uc:document.getElementById('tUc'),prime:document.getElementById('tPrime'),wow:document.getElementById('tWow'),pack:document.getElementById('tPack'),pass:document.getElementById('tPass')};
+document.getElementById('privLink').onclick=()=>document.getElementById('privModal').classList.add('active');
+document.getElementById('termLink').onclick=()=>document.getElementById('termModal').classList.add('active');
+const MARKUP=1.05,USD_TO_RUB=84.5;
+function rPrice(p){let r=parseFloat(p)*MARKUP*USD_TO_RUB;if(r<100)return Math.ceil(r/10)*10-1;if(r<1000)return Math.ceil(r/10)*10-1;return Math.ceil(r/100)*100-1}
+function getImg(id){
+if(id.includes('prime_plus'))return B_URL+'Prime%20PLUS.webp';
+if(id.includes('prime'))return B_URL+'Prime.webp';
+if(id==='upgradable_firearm_materials_pack')return B_URL+'Firearms%20Pack.webp';
+if(id==='first_purchase_pack')return B_URL+'First%20purchase%20pack.png';
+if(id==='mythic_emblem_pack')return B_URL+'Mythic%20emblem%20pack.png';
+if(id==='weekly_mythic_emblem_value_pack')return B_URL+'Weekly%20Myhtic%20Emblem.png';
+if(id.includes('elite_pass'))return B_URL+'Elite%20Pass.png';
+if(id.includes('_uc')){return B_URL+id.split('_')[0]+'%20uc.png'}
+if(id.includes('_wow_coins')){return B_URL+id.split('_')[0]+'%20wow.png'}
+return "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
+}
+const descs={'prime_1_month':'Сразу: 60 UC. Ежедневно: 3 UC и 5 RP. Итог: 150 UC и 150 RP.','prime_6_months':'Сразу: 360 UC. Ежедневно: 3 UC и 5 RP. Итог: 900 UC и 900 RP.','prime_12_months':'Сразу: 720 UC. Ежедневно: 3 UC и 5 RP. Итог: 1800 UC и 1800 RP.','prime_plus_1_month':'Сразу: 660 UC и 300 RP. Ежедневно: 8 UC, 10 RP и 50 AG.','prime_plus_6_months':'Сразу: 3960 UC и 1800 RP. Ежедневно: 8 UC, 10 RP и 50 AG.','prime_plus_12_months':'Сразу: 7920 UC и 3600 RP. Ежедневно: 8 UC, 10 RP и 50 AG.','first_purchase_pack':'Сразу: 90 UC и 100 AG. Далее 8 раз по 10 UC и 100 AG. Итог: 170 UC и 900 AG.','upgradable_firearm_materials_pack':'Сразу: 180 UC и 1 фрагмент. Далее 8 раз по 1 фрагменту. Итог: 180 UC и 9 фрагментов.','mythic_emblem_pack':'Сразу: 300 UC и 15 фрагментов. Далее 8 раз по 8 фрагментов. Итог: 300 UC и 79 фрагментов.','weekly_mythic_emblem_value_pack':'Вы получаете 1 мифическую эмблему. Это еженедельный набор.'};
+async function loadCat(){
+try{
+const res=await fetch('/api/catalog');const data=await res.json();
+if(data.ok&&data.offers){all=data.offers;render()}
+else{pCont.innerHTML='<div class="loading">Ошибка загрузки</div>'}
+}catch(e){pCont.innerHTML='<div class="loading">Ошибка сети</div>'}
+}
+function swTab(t){curr=t;Object.keys(tabs).forEach(k=>{if(k===t)tabs[k].classList.add('active');else tabs[k].classList.remove('active')});document.getElementById('pWarn').style.display=(t==='pack')?'block':'none';render()}
+function mkCard(o){
+const p=rPrice(o.price_usd);let n=o.name;if(n.includes("UC"))n=n.replace(/\s+/g,'');
+const d=descs[o.offer_id]||"";const card=document.createElement('div');card.className='p-card aF';
+card.innerHTML=`<div class="p-img-a">${d?`<div class="i-icon" onclick="event.stopPropagation();this.classList.toggle('active')">i</div><div class="i-tip">${d}</div>`:''}<img src="${getImg(o.offer_id)}" class="p-img"></div><div class="p-info"><div><div class="title">${n}</div><div class="price">${p} ₽</div></div></div><div class="b-select">Выбрать</div>`;
+card.onclick=()=>selProd(o,n,p,getImg(o.offer_id),card);return card;
+}
+function selProd(o,n,p,img,card){
+document.querySelectorAll('.p-card').forEach(c=>c.classList.remove('sel'));card.classList.add('sel');
+sel={id:o.offer_id,name:n,priceRub:p,priceUsd:(parseFloat(o.price_usd)*MARKUP).toFixed(2),img:img};
+cImg.src=img;cPrice.innerText=p+' ₽';fCart.classList.add('active');
+document.getElementById('mImg').src=img;document.getElementById('mName').innerText=n;document.getElementById('mPrice').innerText=p+' ₽';
+valid=false;nickSt.textContent="";pMeth.classList.add('dis');
+}
+function clrSel(){sel=null;document.querySelectorAll('.p-card').forEach(c=>c.classList.remove('sel'));fCart.classList.remove('active');clChk()}
+function opChk(){if(!sel)return;chkModal.classList.add('active')}
+function clChk(){chkModal.classList.remove('active')}
+function render(){
+pCont.innerHTML='';colL.innerHTML='';colR.innerHTML='';
+if(curr==='prime'){
+pCont.style.display='none';dCont.style.display='grid';colL.innerHTML='<div class="c-title">Prime</div>';colR.innerHTML='<div class="c-title">Prime Plus</div>';
+const off=all.filter(o=>o.offer_id.includes('prime'));off.sort((a,b)=>{const g=id=>id.includes('1_month')?1:(id.includes('6_months')?6:12);return g(a.offer_id)-g(b.offer_id)});
+off.forEach(o=>{const c=mkCard(o);if(o.offer_id.includes('prime_plus'))colR.appendChild(c);else colL.appendChild(c)});return;
+}
+if(curr==='pack'){
+pCont.style.display='none';dCont.style.display='grid';
+const map={'first_purchase_pack':colL,'upgradable_firearm_materials_pack':colR,'mythic_emblem_pack':colL,'weekly_mythic_emblem_value_pack':colR};
+all.forEach(o=>{if(map[o.offer_id])map[o.offer_id].appendChild(mkCard(o))});return;
+}
+pCont.style.display='grid';dCont.style.display='none';
+const f=all.filter(o=>{const id=o.offer_id;if(curr==='uc')return id.includes('_uc');if(curr==='wow')return id.includes('wow');if(curr==='pass')return id.includes('elite_pass');return false});
+f.forEach(o=>pCont.appendChild(mkCard(o)));
+}
+async function valId(){
+const id=pId.value.trim();if(!/^\d{6,15}$/.test(id)){nickSt.textContent="Введите ID (только цифры)";nickSt.className="st-err";valid=false;pMeth.classList.add('dis');return}
+document.getElementById('cBtn').disabled=true;document.getElementById('cBtn').textContent="Проверка...";nickSt.textContent="";
+try{
+const res=await fetch('/api/validate-player',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:id})});const r=await res.json();
+if(r.ok){nickSt.textContent=`✅ Игрок: ${r.nickname||"ID существует"}`;nickSt.className="st-ok";valid=true;pMeth.classList.remove('dis')}
+else{nickSt.textContent=`❌ ${r.error||"ID не найден"}`;nickSt.className="st-err";valid=false;pMeth.classList.add('dis')}
+}catch(e){nickSt.textContent="❌ Ошибка проверки";nickSt.className="st-err";valid=false;pMeth.classList.add('dis')}
+finally{document.getElementById('cBtn').disabled=false;document.getElementById('cBtn').textContent="Проверить"}
+}
+pId.addEventListener('input',()=>{valid=false;nickSt.textContent="";pMeth.classList.add('dis')});
+function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} за ${sel.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации).`;if(tg)tg.showAlert(msg);else alert(msg)}
+async function payStars(){
+if(!valid||!sel)return;
+try{
+const res=await fetch('/api/create-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim(),price_usd:sel.priceUsd})});
+const r=await res.json();
+if(r.ok&&r.invoice_link){
+if(tg){
+tg.openInvoice(r.invoice_link,(status)=>{
+if(status==='paid'){tg.showAlert('✅ Оплата прошла успешно!\n\nЗаказ обрабатывается.');clrSel()}
+else if(status==='cancelled'){tg.showAlert('❌ Оплата отменена.')}
+else{tg.showAlert('Статус: '+status)}
+});
+}else{alert('Ссылка на оплату: '+r.invoice_link)}
+}else{
+const err=r.detail||'Не удалось создать счёт';
+if(tg)tg.showAlert('Ошибка: '+err);else alert('Ошибка: '+err);
+}
+}catch(e){if(tg)tg.showAlert('Ошибка сети при создании счёта');else alert('Ошибка сети')}
+}
+loadCat();
+</script>
+</body>
+</html>
