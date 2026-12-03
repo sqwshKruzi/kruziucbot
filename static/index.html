@@ -126,9 +126,11 @@ input[type=number]{-moz-appearance:textfield}
 </div>
 <div id="nick-st"></div>
 <div class="p-methods dis" id="pMethods">
-<button class="p-btn" onclick="pAlert()"><span>Оплатить СБП</span><span class="p-icon">📱</span></button>
-<button class="p-btn" onclick="pAlert()"><span>Оплатить картой</span><span class="p-icon">💳</span></button>
-<button class="p-btn" onclick="pAlert()"><span>Оплатить криптой</span><span class="p-icon">🪙</span></button>
+<button class="p-btn" onclick="pAlert()"><span>Оплатить СБП (скоро)</span><span class="p-icon">📱</span></button>
+<button class="p-btn" onclick="pAlert()"><span>Оплатить картой (скоро)</span><span class="p-icon">💳</span></button>
+<button class="p-btn" onclick="payCrypto()" style="background:linear-gradient(90deg,#26A17B 0%,#1E7A5A 100%);border:none;font-weight:700;">
+<span>Оплатить криптой (USDT/TON)</span><span class="p-icon">🪙</span>
+</button>
 </div>
 </div>
 </div>
@@ -227,6 +229,26 @@ finally{document.getElementById('cBtn').disabled=false;document.getElementById('
 }
 pId.addEventListener('input',()=>{valid=false;nickSt.textContent="";pMeth.classList.add('dis')});
 function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} за ${sel.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации).`;if(tg)tg.showAlert(msg);else alert(msg)}
+// ФУНКЦИЯ ОПЛАТЫ КРИПТОЙ
+async function payCrypto(){
+if(!valid||!sel)return;
+try{
+const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim(),price_rub:sel.priceRub})});
+const r=await res.json();
+if(r.ok&&r.pay_url){
+if(tg){
+tg.openLink(r.pay_url); // Открываем ссылку на оплату в Crypto Bot
+tg.showAlert('После оплаты вернитесь в бота. Заказ будет обработан автоматически.');
+}else{
+window.open(r.pay_url,'_blank');
+alert('После оплаты вернитесь в бота.');
+}
+}else{
+const err=r.detail||'Не удалось создать счёт';
+if(tg)tg.showAlert('Ошибка: '+err);else alert('Ошибка: '+err);
+}
+}catch(e){if(tg)tg.showAlert('Ошибка сети при создании счёта');else alert('Ошибка сети')}
+}
 loadCat();
 </script>
 </body>
