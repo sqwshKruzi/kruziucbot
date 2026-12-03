@@ -105,10 +105,11 @@ async def get_offer(offer_id):
             return offer
     raise HTTPException(400, "Unknown or unavailable offer")
 
-async def poll_telegram():
-    if not BOT_TOKEN:
-        logger.warning("BOT_TOKEN missing; Telegram polling disabled")
-        return
+TELEGRAM_POLL_LOCK_ID = 724193857201  # PostgreSQL advisory lock: one poller per bot deployment
+
+
+async def _telegram_updates_loop():
+    """Run long polling while this process owns the PostgreSQL advisory lock."""
     offset = 0
     async with httpx.AsyncClient(timeout=35) as client:
         while True:
@@ -118,28 +119,99 @@ async def poll_telegram():
                     params={"offset": offset, "timeout": 30},
                 )
                 if response.status_code == 409:
-                    logger.error("Telegram 409: another polling process or Telegram webhook is active")
+                    logger.error(
+                        "Telegram 409: a Telegram webhook or another poller outside this deployment is active. "
+                        "The database lock prevents duplicate pollers within this deployment."
+                    )
                     await asyncio.sleep(10)
                     continue
                 response.raise_for_status()
                 result = response.json()
-                if result.get("ok"):
-                    for update_item in result.get("result", []):
-                        offset = update_item["update_id"] + 1
-                        message = update_item.get("message", {})
-                        text = message.get("text", "")
-                        chat_id = message.get("chat", {}).get("id")
-                        if text == "/start" and chat_id:
-                            markup = {"inline_keyboard": [[{"text": "🛒 Открыть магазин", "web_app": {"url": "https://kruziucbot.onrender.com"}}]]}
-                            await client.post(
-                                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                                json={"chat_id": chat_id, "text": "Добро пожаловать в KRUZI UC!", "reply_markup": markup},
-                            )
+                if not result.get("ok"):
+                    logger.error("Telegram getUpdates returned ok=false: %s", result)
+                    await asyncio.sleep(5)
+                    continue
+                for update_item in result.get("result", []):
+                    offset = update_item["update_id"] + 1
+                    message = update_item.get("message", {})
+                    text = message.get("text", "")
+                    chat_id = message.get("chat", {}).get("id")
+                    if text == "/start" and chat_id:
+                        markup = {
+                            "inline_keyboard": [[{
+                                "text": "🛒 Открыть магазин",
+                                "web_app": {"url": "https://kruziucbot.onrender.com"},
+                            }]]
+                        }
+                        await client.post(
+                            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                            json={
+                                "chat_id": chat_id,
+                                "text": "Добро пожаловать в KRUZI UC!",
+                                "reply_markup": markup,
+                            },
+                        )
             except asyncio.CancelledError:
                 raise
             except Exception:
                 logger.exception("Telegram polling error")
                 await asyncio.sleep(5)
+
+
+async def poll_telegram():
+    if not BOT_TOKEN:
+        logger.warning("BOT_TOKEN missing; Telegram polling disabled")
+        return
+
+    # The PostgreSQL session-level advisory lock ensures that only one Render
+    # instance/worker using this DATABASE_URL can poll this bot at a time.
+    while True:
+        try:
+            async with engine.connect() as lock_conn:
+                lock_result = await lock_conn.exec_driver_sql(
+                    f"SELECT pg_try_advisory_lock({TELEGRAM_POLL_LOCK_ID})"
+                )
+                lock_acquired = bool(lock_result.scalar())
+                if not lock_acquired:
+                    logger.warning(
+                        "Another KRUZI UC instance owns the Telegram polling lock; "
+                        "this instance will retry in 15 seconds."
+                    )
+                else:
+                    logger.info("Telegram polling lock acquired")
+                    try:
+                        # Remove any old Telegram Bot API webhook before getUpdates.
+                        # This does NOT affect Crypto Pay or FazerCards webhooks.
+                        async with httpx.AsyncClient(timeout=20) as client:
+                            response = await client.post(
+                                f"https://api.telegram.org/bot{BOT_TOKEN}/deleteWebhook",
+                                params={"drop_pending_updates": "false"},
+                            )
+                            response.raise_for_status()
+                            webhook_result = response.json()
+                        if not webhook_result.get("ok"):
+                            logger.error(
+                                "Telegram deleteWebhook failed: %s",
+                                webhook_result.get("description", "unknown Telegram API error"),
+                            )
+                        else:
+                            logger.info(
+                                "Telegram Bot API webhook removed; starting getUpdates polling"
+                            )
+                            await _telegram_updates_loop()
+                    finally:
+                        try:
+                            await lock_conn.exec_driver_sql(
+                                f"SELECT pg_advisory_unlock({TELEGRAM_POLL_LOCK_ID})"
+                            )
+                            logger.info("Telegram polling lock released")
+                        except Exception:
+                            logger.exception("Could not release Telegram polling lock cleanly")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Telegram polling supervisor error")
+        await asyncio.sleep(15)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
