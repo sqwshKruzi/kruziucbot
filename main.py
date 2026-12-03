@@ -4,6 +4,9 @@ import uuid
 import logging
 import math
 import asyncio
+import hashlib
+import hmac
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime
 
@@ -20,7 +23,7 @@ logger = logging.getLogger(__name__)
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
 DATABASE_URL = os.getenv("DATABASE_URL")
-CRYPTO_PAY_TOKEN = os.getenv("CRYPTO_PAY_TOKEN") # НОВЫЙ ТОКЕН
+CRYPTO_PAY_TOKEN = os.getenv("CRYPTO_PAY_TOKEN")
 
 # --- БАЗА ДАННЫХ ---
 if DATABASE_URL:
@@ -79,7 +82,7 @@ async def update_order_status(payload_id, status):
                 order.status = status
                 await session.commit()
 
-# --- БОТ (ОПРОС) ---
+# --- БОТ ---
 async def poll_telegram():
     offset = 0
     async with httpx.AsyncClient() as client:
@@ -140,7 +143,6 @@ async def validate_player(request: Request):
             return JSONResponse(status_code=400, content={"ok": False})
     except: raise HTTPException(status_code=502)
 
-# --- НОВЫЙ ЭНДПОИНТ ДЛЯ CRYPTO PAY ---
 @app.post("/api/create-crypto-invoice")
 async def create_crypto_invoice(request: Request):
     try:
@@ -150,7 +152,7 @@ async def create_crypto_invoice(request: Request):
 
     offer_id = data.get("offer_id")
     player_id = data.get("player_id")
-    price_rub = data.get("price_rub") # Получаем цену в рублях
+    price_rub = data.get("price_rub")
 
     if not offer_id or not player_id or not price_rub:
         raise HTTPException(status_code=400, detail="Missing fields")
@@ -158,27 +160,19 @@ async def create_crypto_invoice(request: Request):
     if not CRYPTO_PAY_TOKEN:
         raise HTTPException(status_code=500, detail="CRYPTO_PAY_TOKEN missing")
 
-    # Создаем уникальный ID заказа
     payload_id = str(uuid.uuid4())
-    
-    # Сохраняем заказ в БД (как обычно)
     await save_order(payload_id, offer_id, player_id)
 
-    # Отправляем запрос в Crypto Bot API
-    # Мы указываем цену в рублях (fiat), а Crypto Bot сам конвертирует в USDT/TON по курсу
     url = "https://pay.crypt.bot/api/createInvoice"
-    headers = {
-        "Crypto-Pay-API-Token": CRYPTO_PAY_TOKEN,
-        "Content-Type": "application/json"
-    }
+    headers = {"Crypto-Pay-API-Token": CRYPTO_PAY_TOKEN, "Content-Type": "application/json"}
     payload = {
         "currency_type": "fiat",
         "fiat": "RUB",
         "amount": str(price_rub),
-        "accepted_assets": "USDT,TON", # Можно добавить BTC, но лучше начать с этих
+        "accepted_assets": "USDT,TON",
         "description": f"Покупка {offer_id.split('_')[0]} UC для ID {player_id}",
         "payload": payload_id,
-        "expires_in": 3600 # Счет действителен 1 час
+        "expires_in": 3600
     }
 
     try:
@@ -186,25 +180,76 @@ async def create_crypto_invoice(request: Request):
             response = await client.post(url, headers=headers, json=payload, timeout=10.0)
             response.raise_for_status()
             result = response.json()
-
             if not result.get("ok"):
                 raise HTTPException(status_code=500, detail=f"Crypto API Error: {result}")
-
-            # Возвращаем ссылку на оплату
             invoice_url = result["result"]["bot_invoice_url"]
             return JSONResponse(content={"ok": True, "pay_url": invoice_url})
-
     except httpx.HTTPStatusError as e:
-        logger.error(f"Crypto HTTP Error: {e.response.text}")
         raise HTTPException(status_code=502, detail="Crypto payment error")
     except Exception as e:
-        logger.error(f"Crypto Error: {e}")
         raise HTTPException(status_code=502, detail="Connection error")
 
-# Эндпоинт для вебхука Crypto Pay (пока не используем, но нужен для автоматизации)
+# --- ВЕБХУК ДЛЯ CRYPTO BOT ---
 @app.post("/api/crypto-webhook")
 async def crypto_webhook(request: Request):
-    # В будущем здесь будем проверять подпись и отправлять заказ в FazerCards
+    # Получаем сырое тело запроса для проверки подписи
+    raw_body = await request.body()
+    
+    # Проверка подписи (обязательно для безопасности)
+    signature = request.headers.get("crypto-pay-api-signature")
+    if not signature or not CRYPTO_PAY_TOKEN:
+        return JSONResponse(status_code=400, content={"ok": False})
+    
+    # Создаем секретный ключ из токена (по документации Crypto Bot)
+    secret = hashlib.sha256(CRYPTO_PAY_TOKEN.encode()).digest()
+    expected_sig = hmac.new(secret, raw_body, hashlib.sha256).hexdigest()
+    
+    if not hmac.compare_digest(expected_sig, signature):
+        logger.warning("Неверная подпись вебхука Crypto Bot")
+        return JSONResponse(status_code=400, content={"ok": False})
+    
+    try:
+        update = json.loads(raw_body)
+    except:
+        return JSONResponse(status_code=400, content={"ok": False})
+    
+    # Обрабатываем только успешную оплату
+    if update.get("update_type") == "invoice_paid":
+        invoice = update.get("payload", {})
+        payload_id = invoice.get("payload")
+        status = invoice.get("status")
+        
+        if status != "paid":
+            return {"ok": True}
+        
+        order_data = await get_order(payload_id)
+        if not order_data:
+            logger.error(f"Заказ не найден: {payload_id}")
+            return {"ok": True}
+        
+        offer_id = order_data["offer_id"]
+        player_id = order_data["player_id"]
+        
+        logger.info(f"Оплата криптой прошла! Отправляем заказ в FazerCards: {offer_id} для ID {player_id}")
+        
+        fz_url = "https://api.fzr.cards/api/v2/topups/order"
+        headers = {"X-API-Key": FAZERCARDS_API_KEY, "Accept": "application/json", "Idempotency-Key": payload_id}
+        fz_payload = {"category_id": "pubg_mobile_auto", "offer_id": offer_id, "fields": {"player_id": player_id}}
+        
+        try:
+            async with httpx.AsyncClient() as client:
+                fz_response = await client.post(fz_url, headers=headers, json=fz_payload, timeout=20.0)
+                fz_result = fz_response.json()
+                
+                if fz_response.status_code == 200 and fz_result.get("ok"):
+                    await update_order_status(payload_id, "processing")
+                    logger.info(f"Заказ в FazerCards создан: {fz_result}")
+                else:
+                    await update_order_status(payload_id, "error")
+                    logger.error(f"Ошибка FazerCards: {fz_result}")
+        except Exception as e:
+            logger.error(f"Ошибка при отправке в FazerCards: {e}")
+    
     return {"ok": True}
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
