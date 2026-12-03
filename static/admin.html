@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KRUZI UC — Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#160b25;--panel:#261638;--line:#49315f;--gold:#f59e0b;--muted:#b9a9c8;--green:#34d399;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(circle at top,#392052,#160b25 60%);color:#fff;font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1250px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+h1{margin:0;font-size:25px}.sub{color:var(--muted);margin-top:5px}.btn,select,input{border:1px solid var(--line);border-radius:10px;background:#1d102c;color:#fff;padding:11px 13px;font:inherit}.btn{cursor:pointer;background:var(--gold);color:#21132b;border:0;font-weight:800}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.card{background:#ffffff0b;border:1px solid var(--line);border-radius:15px;padding:17px}.label{color:var(--muted);font-size:12px}.num{font-size:26px;font-weight:850;margin-top:7px}
+.tools{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}.tools input{flex:1;min-width:220px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#21132f}
+table{width:100%;border-collapse:collapse;min-width:1000px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid #49315f;font-size:13px}th{color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#ffffff08}tr:last-child td{border-bottom:0}
+.status{display:inline-block;padding:5px 8px;border-radius:20px;background:#ffffff16;color:#e9d5ff;font-size:11px;font-weight:700;max-width:180px;overflow-wrap:anywhere}
+.status.completed,.status.delivered{background:#064e3b;color:#a7f3d0}.status.failed,.status.invoice_error,.status.refund{background:#581c2b;color:#fecdd3}.status.pending,.status.processing,.status.submitting_to_fazer{background:#713f12;color:#fde68a}
+.muted{color:var(--muted)}.bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;color:var(--muted)}.pager{display:flex;gap:8px}.pager button{background:#39234c;color:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer}
+#error{color:#fda4af;margin:10px 0}.empty{text-align:center;padding:35px;color:var(--muted)}
+@media(max-width:800px){body{padding:14px}.cards{grid-template-columns:repeat(2,1fr)}h1{font-size:21px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><h1>🛠 KRUZI UC Admin</h1><div class="sub">Orders, payments and delivery overview</div></div><button class="btn" onclick="loadAll()">Refresh data ↻</button></header>
+<section class="cards">
+ <div class="card"><div class="label">Total orders</div><div class="num" id="total">—</div></div>
+ <div class="card"><div class="label">Paid revenue (RUB)</div><div class="num" id="revenue">—</div></div>
+ <div class="card"><div class="label">Pending / processing</div><div class="num" id="pending">—</div></div>
+ <div class="card"><div class="label">Delivered</div><div class="num" id="delivered">—</div></div>
+</section>
+<div class="tools">
+ <input id="search" placeholder="Search order ID, Player ID, nickname, invoice…" autocomplete="off">
+ <select id="status"><option value="">All statuses</option><option>pending</option><option>creating_invoice</option><option>invoice_error</option><option>submitting_to_fazer</option><option>processing</option><option>completed</option><option>delivered</option><option>failed</option><option>refund</option><option>supplier_submission_unknown</option></select>
+ <button class="btn" onclick="page=0;loadOrders()">Search</button>
+</div>
+<div id="error"></div>
+<div class="table-wrap"><table><thead><tr><th>Order</th><th>Created</th><th>Player</th><th>Player ID</th><th>Product / Offer</th><th>Amount</th><th>Status</th><th>Crypto invoice</th><th>Fazer order</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading orders…</td></tr></tbody></table></div>
+<div class="bottom"><span id="count">—</span><div class="pager"><button onclick="changePage(-1)">← Previous</button><button onclick="changePage(1)">Next →</button></div></div>
+</main>
+<script>
+let page=0,totalRows=0;const pageSize=50;
+const money=n=>new Intl.NumberFormat('en-US').format(Number(n||0))+' ₽';
+const date=s=>s?new Date(s+'Z').toLocaleString():'—';
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function get(url){const r=await fetch(url,{headers:{'Accept':'application/json'}});if(r.status===401){throw new Error('Admin authentication required. Reload this page and enter your admin password.')}if(!r.ok)throw new Error('Request failed ('+r.status+')');return r.json()}
+async function loadStats(){const d=await get('/api/admin/stats');document.getElementById('total').textContent=d.total_orders;document.getElementById('revenue').textContent=money(d.paid_revenue_rub);document.getElementById('pending').textContent=d.pending_orders;document.getElementById('delivered').textContent=d.delivered_orders}
+async function loadOrders(){
+ const q=document.getElementById('search').value.trim(),s=document.getElementById('status').value;
+ const params=new URLSearchParams({q,status:s,limit:pageSize,offset:page*pageSize});
+ const d=await get('/api/admin/orders?'+params);totalRows=d.total;
+ const body=document.getElementById('rows');
+ if(!d.orders.length){body.innerHTML='<tr><td colspan="9" class="empty">No orders found</td></tr>'}
+ else body.innerHTML=d.orders.map(o=>`<tr>
+ <td><b>#${o.id}</b><div class="muted">${esc(o.payload_id).slice(0,8)}…</div></td>
+ <td>${esc(date(o.created_at))}</td><td>${esc(o.player_name||'—')}</td><td>${esc(o.player_id)}</td>
+ <td>${esc(o.offer_id)}</td><td><b>${money(o.amount_rub)}</b></td>
+ <td><span class="status ${esc(o.status)}">${esc(o.status)}</span></td>
+ <td>${esc(o.invoice_id||'—')}</td><td>${esc(o.fazer_order_id||'—')}</td></tr>`).join('');
+ document.getElementById('count').textContent=`Showing ${d.orders.length? page*pageSize+1:0}–${page*pageSize+d.orders.length} of ${totalRows} orders`;
+}
+async function loadAll(){document.getElementById('error').textContent='';try{await Promise.all([loadStats(),loadOrders()])}catch(e){document.getElementById('error').textContent=e.message}}
+function changePage(n){const next=page+n;if(next<0||next*pageSize>=totalRows)return;page=next;loadOrders().catch(e=>document.getElementById('error').textContent=e.message)}
+document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter'){page=0;loadOrders().catch(x=>document.getElementById('error').textContent=x.message)}});
+document.getElementById('status').addEventListener('change',()=>{page=0;loadOrders().catch(x=>document.getElementById('error').textContent=x.message)});
+loadAll();
+</script></body></html>
