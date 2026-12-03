@@ -14,7 +14,7 @@ h1{margin:0;font-size:25px}.sub{color:var(--muted);margin-top:5px}.btn,select,in
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#21132f}
 table{width:100%;border-collapse:collapse;min-width:1000px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid #49315f;font-size:13px}th{color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#ffffff08}tr:last-child td{border-bottom:0}
 .status{display:inline-block;padding:5px 8px;border-radius:20px;background:#ffffff16;color:#e9d5ff;font-size:11px;font-weight:700;max-width:180px;overflow-wrap:anywhere}
-.status.completed,.status.delivered{background:#064e3b;color:#a7f3d0}.status.failed,.status.invoice_error,.status.refund{background:#581c2b;color:#fecdd3}.status.pending,.status.processing,.status.submitting_to_fazer{background:#713f12;color:#fde68a}
+.profit-panel{margin:22px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:#ffffff08}.profit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.profit-head h2{margin:0;font-size:19px}.profit-cards{margin:12px 0}.profit-cards .num{font-size:22px}.profit-table{min-width:850px}.profit-note{padding-top:12px;font-size:12px}.status.completed,.status.delivered{background:#064e3b;color:#a7f3d0}.status.failed,.status.invoice_error,.status.refund{background:#581c2b;color:#fecdd3}.status.pending,.status.processing,.status.submitting_to_fazer{background:#713f12;color:#fde68a}
 .muted{color:var(--muted)}.bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;color:var(--muted)}.pager{display:flex;gap:8px}.pager button{background:#39234c;color:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer}
 #error{color:#fda4af;margin:10px 0}.empty{text-align:center;padding:35px;color:var(--muted)}
 @media(max-width:800px){body{padding:14px}.cards{grid-template-columns:repeat(2,1fr)}h1{font-size:21px}}
@@ -28,6 +28,19 @@ table{width:100%;border-collapse:collapse;min-width:1000px}th,td{text-align:left
  <div class="card"><div class="label">Pending / processing</div><div class="num" id="pending">—</div></div>
  <div class="card"><div class="label">Delivered</div><div class="num" id="delivered">—</div></div>
 </section>
+
+<section class="profit-panel">
+ <div class="profit-head"><div><h2>Profit analytics</h2><div class="sub">Calculated from paid orders · Crypto Pay fee 3% · USD/RUB 84</div></div><span class="status completed" id="costCoverage">Loading cost coverage…</span></div>
+ <div class="cards profit-cards">
+  <div class="card"><div class="label">Gross revenue</div><div class="num" id="profitRevenue">—</div></div>
+  <div class="card"><div class="label">Crypto Pay fees</div><div class="num" id="profitFees">—</div></div>
+  <div class="card"><div class="label">Supplier costs</div><div class="num" id="profitCosts">—</div></div>
+  <div class="card"><div class="label">Net profit (costed orders)</div><div class="num" id="netProfit">—</div></div>
+ </div>
+ <div class="table-wrap"><table class="profit-table"><thead><tr><th>Product</th><th>Units sold</th><th>Revenue</th><th>Crypto fee</th><th>Supplier cost</th><th>Net profit</th><th>Margin</th></tr></thead><tbody id="profitRows"><tr><td colspan="7" class="empty">Loading profitability…</td></tr></tbody></table></div>
+ <div class="sub profit-note" id="profitNote"></div>
+</section>
+
 <div class="tools">
  <input id="search" placeholder="Search order ID, Player ID, nickname, invoice…" autocomplete="off">
  <select id="status"><option value="">All statuses</option><option>pending</option><option>creating_invoice</option><option>invoice_error</option><option>submitting_to_fazer</option><option>processing</option><option>completed</option><option>delivered</option><option>failed</option><option>refund</option><option>supplier_submission_unknown</option></select>
@@ -43,6 +56,21 @@ const money=n=>new Intl.NumberFormat('en-US').format(Number(n||0))+' ₽';
 const date=s=>s?new Date(s+'Z').toLocaleString():'—';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function get(url){const r=await fetch(url,{headers:{'Accept':'application/json'}});if(r.status===401){throw new Error('Admin authentication required. Reload this page and enter your admin password.')}if(!r.ok)throw new Error('Request failed ('+r.status+')');return r.json()}
+async function loadProfit(){
+ const d=await get('/api/admin/profit');
+ document.getElementById('profitRevenue').textContent=money(d.gross_revenue_rub);
+ document.getElementById('profitFees').textContent=money(d.crypto_fees_rub);
+ document.getElementById('profitCosts').textContent=money(d.supplier_cost_rub);
+ document.getElementById('netProfit').textContent=money(d.net_profit_rub);
+ document.getElementById('costCoverage').textContent=`${d.costed_orders}/${d.paid_orders} orders costed`;
+ const rows=document.getElementById('profitRows');
+ rows.innerHTML=d.products.length?d.products.map(p=>`<tr>
+  <td><b>${esc(p.product)}</b><div class="muted">${esc(p.offer_id)}</div></td>
+  <td>${p.units_sold}</td><td>${money(p.revenue_rub)}</td><td>${money(p.crypto_fees_rub)}</td>
+  <td>${p.uncosted_orders?`<span class="muted">${money(p.supplier_cost_rub)} · ${p.uncosted_orders} missing</span>`:money(p.supplier_cost_rub)}</td>
+  <td><b>${p.uncosted_orders?'Partial · ':''}${money(p.net_profit_rub)}</b></td><td>${p.uncosted_orders?'—':p.margin_percent+'%'}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No paid orders yet</td></tr>';
+ document.getElementById('profitNote').textContent=`Net profit is calculated only for orders with a saved supplier cost. ${d.uncosted_orders} paid order(s) have no stored supplier cost and are excluded from net profit. Exchange rate: ${d.exchange_rate_rub_per_usd} RUB/USD.`;
+}
 async function loadStats(){const d=await get('/api/admin/stats');document.getElementById('total').textContent=d.total_orders;document.getElementById('revenue').textContent=money(d.paid_revenue_rub);document.getElementById('pending').textContent=d.pending_orders;document.getElementById('delivered').textContent=d.delivered_orders}
 async function loadOrders(){
  const q=document.getElementById('search').value.trim(),s=document.getElementById('status').value;
@@ -58,7 +86,7 @@ async function loadOrders(){
  <td>${esc(o.invoice_id||'—')}</td><td>${esc(o.fazer_order_id||'—')}</td></tr>`).join('');
  document.getElementById('count').textContent=`Showing ${d.orders.length? page*pageSize+1:0}–${page*pageSize+d.orders.length} of ${totalRows} orders`;
 }
-async function loadAll(){document.getElementById('error').textContent='';try{await Promise.all([loadStats(),loadOrders()])}catch(e){document.getElementById('error').textContent=e.message}}
+async function loadAll(){document.getElementById('error').textContent='';try{await Promise.all([loadStats(),loadOrders(),loadProfit()])}catch(e){document.getElementById('error').textContent=e.message}}
 function changePage(n){const next=page+n;if(next<0||next*pageSize>=totalRows)return;page=next;loadOrders().catch(e=>document.getElementById('error').textContent=e.message)}
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter'){page=0;loadOrders().catch(x=>document.getElementById('error').textContent=x.message)}});
 document.getElementById('status').addEventListener('change',()=>{page=0;loadOrders().catch(x=>document.getElementById('error').textContent=x.message)});
