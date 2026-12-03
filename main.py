@@ -10,10 +10,11 @@ from datetime import datetime
 from decimal import Decimal, ROUND_CEILING
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Request, Depends
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import Column, DateTime, Integer, String, Numeric, select, update
+from sqlalchemy import Column, DateTime, Integer, String, Numeric, select, update, func, desc
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -25,6 +26,8 @@ FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
 FAZER_WEBHOOK_SECRET = os.getenv("FAZER_WEBHOOK_SECRET")
 DATABASE_URL = os.getenv("DATABASE_URL")
 CRYPTO_PAY_TOKEN = os.getenv("CRYPTO_PAY_TOKEN")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+admin_security = HTTPBasic()
 
 FAZER_BASE = "https://api.fzr.cards/api/v2"
 CRYPTO_BASE = "https://pay.crypt.bot/api"
@@ -432,5 +435,109 @@ async def fazercards_webhook(request: Request):
         await session.commit()
     logger.info("FazerCards webhook received: event=%s status=%s", event.get("event"), status)
     return {"ok": True}
+
+
+
+def require_admin(credentials: HTTPBasicCredentials = Depends(admin_security)):
+    """Protect admin page and APIs with HTTP Basic authentication."""
+    expected_password = ADMIN_PASSWORD or ""
+    username_ok = hmac.compare_digest(credentials.username.encode("utf-8"), b"admin")
+    password_ok = hmac.compare_digest(credentials.password.encode("utf-8"), expected_password.encode("utf-8"))
+    if not ADMIN_PASSWORD or not (username_ok and password_ok):
+        from fastapi import Response
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid admin credentials",
+            headers={"WWW-Authenticate": 'Basic realm="KRUZI UC Admin"'},
+        )
+    return True
+
+
+@app.get("/admin")
+async def admin_page(_: bool = Depends(require_admin)):
+    return FileResponse("static/admin.html")
+
+
+@app.get("/api/admin/orders")
+async def admin_orders(
+    q: str = "",
+    status: str = "",
+    limit: int = 100,
+    offset: int = 0,
+    _: bool = Depends(require_admin),
+):
+    limit = max(1, min(limit, 250))
+    offset = max(0, offset)
+    async with Session() as session:
+        stmt = select(Order)
+        if q.strip():
+            term = f"%{q.strip()}%"
+            conditions = [
+                Order.player_id.ilike(term),
+                Order.player_name.ilike(term),
+                Order.payload_id.ilike(term),
+                Order.invoice_id.ilike(term),
+                Order.fazer_order_id.ilike(term),
+            ]
+            if q.strip().isdigit():
+                conditions.append(Order.id == int(q.strip()))
+            from sqlalchemy import or_
+            stmt = stmt.where(or_(*conditions))
+        if status.strip():
+            stmt = stmt.where(Order.status == status.strip())
+        total_stmt = select(func.count()).select_from(stmt.subquery())
+        total = await session.scalar(total_stmt)
+        rows = (await session.scalars(
+            stmt.order_by(desc(Order.created_at), desc(Order.id)).limit(limit).offset(offset)
+        )).all()
+        return {
+            "ok": True,
+            "total": total or 0,
+            "orders": [
+                {
+                    "id": row.id,
+                    "payload_id": row.payload_id,
+                    "offer_id": row.offer_id,
+                    "player_id": row.player_id,
+                    "player_name": row.player_name,
+                    "amount_rub": row.amount_rub,
+                    "status": row.status,
+                    "invoice_id": row.invoice_id,
+                    "fazer_order_id": row.fazer_order_id,
+                    "created_at": row.created_at.isoformat() if row.created_at else None,
+                    "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+                }
+                for row in rows
+            ],
+        }
+
+
+@app.get("/api/admin/stats")
+async def admin_stats(_: bool = Depends(require_admin)):
+    async with Session() as session:
+        total = await session.scalar(select(func.count()).select_from(Order)) or 0
+        delivered = await session.scalar(
+            select(func.count()).select_from(Order).where(Order.status.in_(("completed", "delivered")))
+        ) or 0
+        pending = await session.scalar(
+            select(func.count()).select_from(Order).where(
+                Order.status.in_(("pending", "creating_invoice", "submitting_to_fazer", "processing",
+                                  "supplier_submission_unknown"))
+            )
+        ) or 0
+        paid_revenue = await session.scalar(
+            select(func.coalesce(func.sum(Order.amount_rub), 0)).where(
+                Order.status.in_(("submitting_to_fazer", "processing", "completed", "delivered",
+                                  "supplier_submission_unknown"))
+            )
+        ) or 0
+        return {
+            "ok": True,
+            "total_orders": total,
+            "delivered_orders": delivered,
+            "pending_orders": pending,
+            "paid_revenue_rub": int(paid_revenue),
+        }
+
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
