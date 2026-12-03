@@ -33,8 +33,64 @@ FAZER_BASE = "https://api.fzr.cards/api/v2"
 CRYPTO_BASE = "https://pay.crypt.bot/api"
 PUBG_CATEGORY = "pubg_mobile_auto"
 VALIDATE_CATEGORY = "pubg_mobile"
-USD_TO_RUB = Decimal("84.5")
+USD_TO_RUB = Decimal("84")
 MARKUP = Decimal("1.05")
+
+# Supplier costs supplied by the shop owner (USD per item).
+# The matching uses FazerCards offer name; unknown products are reported as uncosted.
+SUPPLIER_COSTS_USD = {
+    "weekly deal pack 1": "0.88",
+    "first purchase pack": "0.89",
+    "prime 1 month": "0.89",
+    "60 uc": "0.89",
+    "60 wow coins": "0.90",
+    "weekly mythic emblem value pack": "2.64",
+    "weekly deal pack 2": "2.64",
+    "upgradable firearm materials pack": "2.66",
+    "mythic emblem pack": "4.42",
+    "325 uc": "4.48",
+    "325 wow coins": "4.63",
+    "prime 6 months": "5.32",
+    "elite pass lv1 50": "5.34",
+    "prime plus 1 month": "8.87",
+    "660 uc": "8.96",
+    "660 wow coins": "9.27",
+    "prime 12 months": "10.64",
+    "elite pass lv1 100": "10.77",
+    "1800 uc": "22.40",
+    "1800 wow coins": "23.17",
+    "elite pass plus lv1 100": "26.01",
+    "3850 uc": "44.76",
+    "3850 wow coins": "46.36",
+    "prime plus 6 months": "52.39",
+    "8100 uc": "89.34",
+    "8100 wow coins": "92.73",
+    "prime plus 12 months": "105.79"
+}
+CRYPTO_FEE_RATE = Decimal("0.03")
+
+def normalize_product_name(value):
+    import re
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+def supplier_cost_for_offer(offer):
+    candidates = [
+        normalize_product_name(offer.get("name")),
+        normalize_product_name(offer.get("title")),
+        normalize_product_name(offer.get("offer_id")),
+    ]
+    for candidate in candidates:
+        if candidate and candidate in SUPPLIER_COSTS_USD:
+            return Decimal(SUPPLIER_COSTS_USD[candidate])
+    # Match exact known product label inside a longer supplier title/offer id.
+    for candidate in candidates:
+        if not candidate:
+            continue
+        for label, cost in SUPPLIER_COSTS_USD.items():
+            if label in candidate or candidate in label:
+                return Decimal(cost)
+    return None
+
 
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is required; in-memory orders are unsafe for payments.")
@@ -55,6 +111,8 @@ class Order(Base):
     player_id = Column(String, nullable=False)
     player_name = Column(String, nullable=True)
     amount_rub = Column(Integer, nullable=False)
+    product_name = Column(String, nullable=True)
+    supplier_cost_usd = Column(Numeric(10, 2), nullable=True)
     invoice_id = Column(String, nullable=True, unique=True)
     status = Column(String, nullable=False, default="pending")
     fazer_order_id = Column(String, nullable=True, index=True)
@@ -73,6 +131,8 @@ async def init_db():
         # Safe additive migration for existing installations.
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS player_name VARCHAR")
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS amount_rub INTEGER")
+        await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS product_name VARCHAR")
+        await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS supplier_cost_usd NUMERIC(10, 2)")
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS invoice_id VARCHAR")
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS fazer_order_id VARCHAR")
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP")
@@ -282,11 +342,14 @@ async def create_crypto_invoice(request: Request):
     if offer.get("price_usd") is None:
         raise HTTPException(502, "Offer has no price_usd; cannot safely price invoice")
     amount = rub_price(offer["price_usd"])
+    product_name = str(offer.get("name") or offer_id)
+    supplier_cost_usd = supplier_cost_for_offer(offer)
 
     payload_id = str(uuid.uuid4())
     async with Session() as session:
         session.add(Order(payload_id=payload_id, offer_id=offer_id, player_id=player_id,
-                          amount_rub=amount, status="creating_invoice"))
+                          amount_rub=amount, product_name=product_name,
+                          supplier_cost_usd=supplier_cost_usd, status="creating_invoice"))
         await session.commit()
 
     payload = {
@@ -498,6 +561,8 @@ async def admin_orders(
                     "id": row.id,
                     "payload_id": row.payload_id,
                     "offer_id": row.offer_id,
+                    "product_name": row.product_name,
+                    "supplier_cost_usd": float(row.supplier_cost_usd) if row.supplier_cost_usd is not None else None,
                     "player_id": row.player_id,
                     "player_name": row.player_name,
                     "amount_rub": row.amount_rub,
@@ -538,6 +603,83 @@ async def admin_stats(_: bool = Depends(require_admin)):
             "pending_orders": pending,
             "paid_revenue_rub": int(paid_revenue),
         }
+
+
+@app.get("/api/admin/profit")
+async def admin_profit(_: bool = Depends(require_admin)):
+    """Profit report based on paid orders and supplier costs captured at checkout."""
+    paid_statuses = (
+        "submitting_to_fazer", "processing", "completed", "delivered",
+        "failed", "supplier_submission_unknown",
+    )
+    async with Session() as session:
+        rows = (await session.scalars(
+            select(Order).where(Order.status.in_(paid_statuses)).order_by(Order.created_at)
+        )).all()
+
+    products = {}
+    gross_revenue = Decimal("0")
+    crypto_fees = Decimal("0")
+    supplier_total = Decimal("0")
+    net_profit = Decimal("0")
+    costed_orders = 0
+    uncosted_orders = 0
+
+    for order in rows:
+        revenue = Decimal(order.amount_rub or 0)
+        fee = (revenue * CRYPTO_FEE_RATE).quantize(Decimal("0.01"))
+        cost_usd = Decimal(order.supplier_cost_usd) if order.supplier_cost_usd is not None else supplier_cost_for_offer({"name": order.product_name, "offer_id": order.offer_id})
+        cost_rub = (cost_usd * USD_TO_RUB) if cost_usd is not None else None
+        product = order.product_name or order.offer_id
+        item = products.setdefault(product, {
+            "product": product, "offer_id": order.offer_id, "units_sold": 0,
+            "revenue_rub": Decimal("0"), "crypto_fees_rub": Decimal("0"),
+            "supplier_cost_rub": Decimal("0"), "net_profit_rub": Decimal("0"),
+            "uncosted_orders": 0,
+        })
+        item["units_sold"] += 1
+        item["revenue_rub"] += revenue
+        item["crypto_fees_rub"] += fee
+        gross_revenue += revenue
+        crypto_fees += fee
+        if cost_rub is None:
+            uncosted_orders += 1
+            item["uncosted_orders"] += 1
+        else:
+            costed_orders += 1
+            item["supplier_cost_rub"] += cost_rub
+            item["net_profit_rub"] += revenue - fee - cost_rub
+            supplier_total += cost_rub
+            net_profit += revenue - fee - cost_rub
+
+    def money(value):
+        return round(float(value), 2)
+
+    product_rows = []
+    for item in products.values():
+        revenue = item["revenue_rub"]
+        profit = item["net_profit_rub"]
+        product_rows.append({
+            "product": item["product"], "offer_id": item["offer_id"],
+            "units_sold": item["units_sold"], "revenue_rub": money(revenue),
+            "crypto_fees_rub": money(item["crypto_fees_rub"]),
+            "supplier_cost_rub": money(item["supplier_cost_rub"]),
+            "net_profit_rub": money(profit),
+            "margin_percent": round(float((profit / revenue * 100) if revenue else 0), 2),
+            "uncosted_orders": item["uncosted_orders"],
+        })
+    product_rows.sort(key=lambda x: x["net_profit_rub"], reverse=True)
+    return {
+        "ok": True, "exchange_rate_rub_per_usd": float(USD_TO_RUB),
+        "crypto_fee_percent": float(CRYPTO_FEE_RATE * 100),
+        "paid_orders": len(rows), "costed_orders": costed_orders,
+        "uncosted_orders": uncosted_orders,
+        "gross_revenue_rub": money(gross_revenue),
+        "crypto_fees_rub": money(crypto_fees),
+        "supplier_cost_rub": money(supplier_total),
+        "net_profit_rub": money(net_profit),
+        "products": product_rows,
+    }
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
