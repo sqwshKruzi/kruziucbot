@@ -222,7 +222,7 @@ const id=pId.value.trim();if(!/^\d{6,15}$/.test(id)){nickSt.textContent="Вве�
 document.getElementById('cBtn').disabled=true;document.getElementById('cBtn').textContent="Проверка...";nickSt.textContent="";
 try{
 const res=await fetch('/api/validate-player',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:id})});const r=await res.json();
-if(r.ok){nickSt.textContent=`✅ Игрок: ${r.nickname||"ID существует"}`;nickSt.className="st-ok";valid=true;pMeth.classList.remove('dis')}
+if(r.ok){nickSt.textContent=`✅ Игрок: ${r.nickname||r.player_name||"ID подтверждён"}`;nickSt.className="st-ok";valid=true;pMeth.classList.remove('dis')}
 else{nickSt.textContent=`❌ ${r.error||"ID не найден"}`;nickSt.className="st-err";valid=false;pMeth.classList.add('dis')}
 }catch(e){nickSt.textContent="❌ Ошибка проверки";nickSt.className="st-err";valid=false;pMeth.classList.add('dis')}
 finally{document.getElementById('cBtn').disabled=false;document.getElementById('cBtn').textContent="Проверить"}
@@ -233,7 +233,7 @@ function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} �
 async function payCrypto(){
 if(!valid||!sel)return;
 try{
-const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim(),price_rub:sel.priceRub})});
+const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim()})});
 const r=await res.json();
 if(r.ok&&r.pay_url){
 if(tg){
