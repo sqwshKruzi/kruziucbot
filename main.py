@@ -3,6 +3,8 @@ import httpx
 import uuid
 import logging
 import math
+import asyncio
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
@@ -15,12 +17,12 @@ from datetime import datetime
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI()
-
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 FAZERCARDS_API_KEY = os.getenv("FAZERCARDS_API_KEY")
 DATABASE_URL = os.getenv("DATABASE_URL")
+WEBAPP_URL = "https://kruziucbot.onrender.com"
 
+# --- БАЗА ДАННЫХ ---
 if DATABASE_URL:
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
@@ -40,8 +42,7 @@ if DATABASE_URL:
         status = Column(String, default="pending")
         created_at = Column(DateTime, default=datetime.utcnow)
 
-    @app.on_event("startup")
-    async def startup():
+    async def init_db():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         logger.info("База данных подключена.")
@@ -77,6 +78,50 @@ async def update_order_status(payload_id, status):
             if order:
                 order.status = status
                 await session.commit()
+
+# --- БОТ (ОПРОС СООБЩЕНИЙ) ---
+async def poll_telegram():
+    offset = 0
+    while True:
+        try:
+            url = f"https://api.telegram.org/bot{BOT_TOKEN}/getUpdates?offset={offset}&timeout=30"
+            async with httpx.AsyncClient() as client:
+                res = await client.get(url, timeout=35.0)
+                data = res.json()
+                
+                if data.get("ok") and data.get("result"):
+                    for update in data["result"]:
+                        offset = update["update_id"] + 1
+                        
+                        # Обработка команды /start
+                        if "message" in update and "text" in update["message"]:
+                            text = update["message"]["text"]
+                            chat_id = update["message"]["chat"]["id"]
+                            
+                            if text == "/start":
+                                markup = {
+                                    "inline_keyboard": [
+                                        [{"text": "🛒 Открыть магазин", "web_app": {"url": WEBAPP_URL}}]
+                                    ]
+                                }
+                                await client.post(
+                                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                                    json={"chat_id": chat_id, "text": "Добро пожаловать в KRUZI UC! Нажми кнопку ниже, чтобы открыть магазин:", "reply_markup": markup}
+                                )
+        except Exception as e:
+            logger.error(f"Ошибка в боте: {e}")
+            await asyncio.sleep(5)
+
+# --- ЗАПУСК СЕРВЕРА ---
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # При запуске сервера запускаем базу и бота
+    if DATABASE_URL:
+        await init_db()
+    asyncio.create_task(poll_telegram())
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 @app.get("/health")
 async def health(): 
@@ -157,7 +202,6 @@ async def create_invoice(request: Request):
     if not offer_id or not player_id or not price_usd:
         raise HTTPException(status_code=400, detail="Missing fields")
 
-    # ОКРУГЛЯЕМ ДО БЛИЖАЙШЕГО ДЕСЯТКА (например, 114 -> 120)
     raw_stars = float(price_usd) * 120
     stars_amount = math.ceil(raw_stars / 10) * 10 
     
