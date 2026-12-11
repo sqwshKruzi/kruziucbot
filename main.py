@@ -203,7 +203,7 @@ async def _telegram_updates_loop():
                         markup = {
                             "inline_keyboard": [[{
                                 "text": "🛒 Открыть магазин",
-                                "web_app": {"url": "https://kruziucbot.onrender.com"},
+                                "web_app": {"url": "https://kruziucbot.onrender.com/app"},
                             }]]
                         }
                         await client.post(
@@ -301,6 +301,10 @@ async def catalog():
     offers = await fazer_get_offers()
     allowed = ("_uc", "prime", "wow", "pack", "elite_pass", "first_purchase")
     filtered = [o for o in offers if any(x in str(o.get("offer_id", "")) for x in allowed)]
+    # Prices are calculated once on the server and shared by the website and Mini App.
+    for offer in filtered:
+        if offer.get("price_usd") is not None:
+            offer["price_rub"] = rub_price(offer["price_usd"])
     return {"ok": True, "offers": filtered}
 
 @app.post("/api/validate-player")
@@ -680,6 +684,11 @@ async def admin_profit(_: bool = Depends(require_admin)):
         "net_profit_rub": money(net_profit),
         "products": product_rows,
     }
+
+
+@app.get("/app")
+async def telegram_mini_app():
+    return FileResponse("static/miniapp.html")
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
