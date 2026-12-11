@@ -81,6 +81,21 @@ input[type=number]{-moz-appearance:textfield}
 .footer{text-align:center;font-size:12px;color:var(--muted);margin-top:20px;display:flex;flex-direction:column;gap:8px;align-items:center}
 .footer a{color:var(--muted);text-decoration:underline;cursor:pointer}
 .loading{text-align:center;color:var(--muted);grid-column:span 2;padding:20px}
+
+/* Standalone website layout */
+body{max-width:1180px;margin:0 auto;padding:24px 28px 110px}
+.header{margin-bottom:26px}
+.hero{padding:28px 30px}
+.hero h2{font-size:clamp(24px,3vw,34px)}
+.p-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.p-img-a{height:116px}
+.d-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.footer{padding-bottom:18px}
+.website-note{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;margin:-8px 0 22px;border:1px solid rgba(99,230,212,.28);border-radius:14px;background:linear-gradient(110deg,rgba(17,58,68,.76),rgba(17,35,57,.8));}
+.website-note-copy{font-size:13px;line-height:1.45;color:#d9e8f4}
+.website-note-copy strong{display:block;color:#fff;font-size:14px;margin-bottom:3px}
+.website-note a{flex:0 0 auto;text-decoration:none;background:linear-gradient(100deg,#43cdbb,#75ead7);color:#071923;padding:11px 15px;border-radius:10px;font-size:12px;font-weight:900}
+@media(max-width:620px){body{padding:14px 14px 100px}.hero{padding:20px}.p-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.p-img-a{height:88px}.d-grid{gap:10px}.website-note{align-items:flex-start;flex-direction:column}.website-note a{width:100%;text-align:center}}
 </style>
 </head>
 <body>
@@ -89,6 +104,9 @@ input[type=number]{-moz-appearance:textfield}
 <div class="header-title"><h1>KRUZI UC</h1><p>Магазин PUBG Mobile</p></div>
 </div>
 <div class="hero"><h2>Пополняй UC<br>быстро и удобно</h2><p>Выбирай набор и указывай свой игровой ID. Автоматическая доставка.</p></div>
+<div class="website-note">
+  <div class="website-note-copy"><strong>Официальный сайт KRUZI UC</strong>Цены указаны в RUB. Сейчас подключён Crypto Pay: счёт в RUB, оплата USDT/TON.</div>
+</div>
 <div class="tabs">
 <button class="tab-btn active" id="tUc" onclick="swTab('uc')">UC</button>
 <button class="tab-btn" id="tPrime" onclick="swTab('prime')">Prime</button>
@@ -163,8 +181,6 @@ const chkModal=document.getElementById('chkModal'),pId=document.getElementById('
 const tabs={uc:document.getElementById('tUc'),prime:document.getElementById('tPrime'),wow:document.getElementById('tWow'),pack:document.getElementById('tPack'),pass:document.getElementById('tPass')};
 document.getElementById('privLink').onclick=()=>document.getElementById('privModal').classList.add('active');
 document.getElementById('termLink').onclick=()=>document.getElementById('termModal').classList.add('active');
-const MARKUP=1.05,USD_TO_RUB=84.5;
-function rPrice(p){let r=parseFloat(p)*MARKUP*USD_TO_RUB;if(r<100)return Math.ceil(r/10)*10-1;if(r<1000)return Math.ceil(r/10)*10-1;return Math.ceil(r/100)*100-1}
 function getImg(id){
 if(id.includes('prime_plus'))return B_URL+'Prime%20PLUS.webp';
 if(id.includes('prime'))return B_URL+'Prime.webp';
@@ -187,7 +203,7 @@ else{pCont.innerHTML='<div class="loading">Ошибка загрузки</div>'}
 }
 function swTab(t){curr=t;Object.keys(tabs).forEach(k=>{if(k===t)tabs[k].classList.add('active');else tabs[k].classList.remove('active')});document.getElementById('pWarn').style.display=(t==='pack')?'block':'none';render()}
 function mkCard(o){
-const pR=rPrice(o.price_usd);
+const pR=Number(o.price_rub);
 let n=o.name;if(n.includes("UC"))n=n.replace(/\s+/g,'');
 const d=descs[o.offer_id]||"";const card=document.createElement('div');card.className='p-card aF';
 card.innerHTML=`<div class="p-img-a">${d?`<div class="i-icon" onclick="event.stopPropagation();this.classList.toggle('active')">i</div><div class="i-tip">${d}</div>`:''}<img src="${getImg(o.offer_id)}" class="p-img"></div><div class="p-info"><div><div class="title">${n}</div><div class="price">${pR} ₽</div></div></div><div class="b-select">Выбрать</div>`;
@@ -195,7 +211,7 @@ card.onclick=()=>selProd(o,n,pR,getImg(o.offer_id),card);return card;
 }
 function selProd(o,n,pR,img,card){
 document.querySelectorAll('.p-card').forEach(c=>c.classList.remove('sel'));card.classList.add('sel');
-sel={id:o.offer_id,name:n,priceRub:pR,priceUsd:(parseFloat(o.price_usd)*MARKUP).toFixed(2),img:img};
+sel={id:o.offer_id,name:n,priceRub:pR,img:img};
 cImg.src=img;cPrice.innerText=pR+' ₽';fCart.classList.add('active');
 document.getElementById('mImg').src=img;document.getElementById('mName').innerText=n;document.getElementById('mPrice').innerText=pR+' ₽';
 valid=false;nickSt.textContent="";pMeth.classList.add('dis');
