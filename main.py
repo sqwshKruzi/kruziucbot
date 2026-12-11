@@ -5,9 +5,11 @@ import hmac
 import hashlib
 import logging
 import asyncio
+import math
 from contextlib import asynccontextmanager
 from datetime import datetime
 from decimal import Decimal, ROUND_CEILING
+from urllib.parse import parse_qsl, unquote
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Depends
@@ -37,7 +39,6 @@ USD_TO_RUB = Decimal("84")
 MARKUP = Decimal("1.05")
 
 # Supplier costs supplied by the shop owner (USD per item).
-# The matching uses FazerCards offer name; unknown products are reported as uncosted.
 SUPPLIER_COSTS_USD = {
     "weekly deal pack 1": "0.88",
     "first purchase pack": "0.89",
@@ -82,7 +83,6 @@ def supplier_cost_for_offer(offer):
     for candidate in candidates:
         if candidate and candidate in SUPPLIER_COSTS_USD:
             return Decimal(SUPPLIER_COSTS_USD[candidate])
-    # Match exact known product label inside a longer supplier title/offer id.
     for candidate in candidates:
         if not candidate:
             continue
@@ -90,7 +90,6 @@ def supplier_cost_for_offer(offer):
             if label in candidate or candidate in label:
                 return Decimal(cost)
     return None
-
 
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is required; in-memory orders are unsafe for payments.")
@@ -128,7 +127,6 @@ class WebhookEvent(Base):
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Safe additive migration for existing installations.
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS player_name VARCHAR")
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS amount_rub INTEGER")
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS product_name VARCHAR")
@@ -141,7 +139,6 @@ async def init_db():
 
 def rub_price(price_usd):
     value = Decimal(str(price_usd)) * MARKUP * USD_TO_RUB
-    # Match the existing storefront rounding: round up to next 10, minus 1.
     step = Decimal("10") if value < Decimal("1000") else Decimal("100")
     rounded = (value / step).to_integral_value(rounding=ROUND_CEILING) * step - 1
     return max(1, int(rounded))
@@ -168,11 +165,9 @@ async def get_offer(offer_id):
             return offer
     raise HTTPException(400, "Unknown or unavailable offer")
 
-TELEGRAM_POLL_LOCK_ID = 724193857201  # PostgreSQL advisory lock: one poller per bot deployment
-
+TELEGRAM_POLL_LOCK_ID = 724193857201
 
 async def _telegram_updates_loop():
-    """Run long polling while this process owns the PostgreSQL advisory lock."""
     offset = 0
     async with httpx.AsyncClient(timeout=35) as client:
         while True:
@@ -182,16 +177,11 @@ async def _telegram_updates_loop():
                     params={"offset": offset, "timeout": 30},
                 )
                 if response.status_code == 409:
-                    logger.error(
-                        "Telegram 409: a Telegram webhook or another poller outside this deployment is active. "
-                        "The database lock prevents duplicate pollers within this deployment."
-                    )
                     await asyncio.sleep(10)
                     continue
                 response.raise_for_status()
                 result = response.json()
                 if not result.get("ok"):
-                    logger.error("Telegram getUpdates returned ok=false: %s", result)
                     await asyncio.sleep(5)
                     continue
                 for update_item in result.get("result", []):
@@ -220,14 +210,9 @@ async def _telegram_updates_loop():
                 logger.exception("Telegram polling error")
                 await asyncio.sleep(5)
 
-
 async def poll_telegram():
     if not BOT_TOKEN:
-        logger.warning("BOT_TOKEN missing; Telegram polling disabled")
         return
-
-    # The PostgreSQL session-level advisory lock ensures that only one Render
-    # instance/worker using this DATABASE_URL can poll this bot at a time.
     while True:
         try:
             async with engine.connect() as lock_conn:
@@ -235,41 +220,19 @@ async def poll_telegram():
                     f"SELECT pg_try_advisory_lock({TELEGRAM_POLL_LOCK_ID})"
                 )
                 lock_acquired = bool(lock_result.scalar())
-                if not lock_acquired:
-                    logger.warning(
-                        "Another KRUZI UC instance owns the Telegram polling lock; "
-                        "this instance will retry in 15 seconds."
-                    )
-                else:
+                if lock_acquired:
                     logger.info("Telegram polling lock acquired")
                     try:
-                        # Remove any old Telegram Bot API webhook before getUpdates.
-                        # This does NOT affect Crypto Pay or FazerCards webhooks.
                         async with httpx.AsyncClient(timeout=20) as client:
-                            response = await client.post(
+                            await client.post(
                                 f"https://api.telegram.org/bot{BOT_TOKEN}/deleteWebhook",
                                 params={"drop_pending_updates": "false"},
                             )
-                            response.raise_for_status()
-                            webhook_result = response.json()
-                        if not webhook_result.get("ok"):
-                            logger.error(
-                                "Telegram deleteWebhook failed: %s",
-                                webhook_result.get("description", "unknown Telegram API error"),
-                            )
-                        else:
-                            logger.info(
-                                "Telegram Bot API webhook removed; starting getUpdates polling"
-                            )
-                            await _telegram_updates_loop()
+                        await _telegram_updates_loop()
                     finally:
-                        try:
-                            await lock_conn.exec_driver_sql(
-                                f"SELECT pg_advisory_unlock({TELEGRAM_POLL_LOCK_ID})"
-                            )
-                            logger.info("Telegram polling lock released")
-                        except Exception:
-                            logger.exception("Could not release Telegram polling lock cleanly")
+                        await lock_conn.exec_driver_sql(
+                            f"SELECT pg_advisory_unlock({TELEGRAM_POLL_LOCK_ID})"
+                        )
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -301,7 +264,6 @@ async def catalog():
     offers = await fazer_get_offers()
     allowed = ("_uc", "prime", "wow", "pack", "elite_pass", "first_purchase")
     filtered = [o for o in offers if any(x in str(o.get("offer_id", "")) for x in allowed)]
-    # Prices are calculated once on the server and shared by the website and Mini App.
     for offer in filtered:
         if offer.get("price_usd") is not None:
             offer["price_rub"] = rub_price(offer["price_usd"])
@@ -324,11 +286,34 @@ async def validate_player(request: Request):
         response.raise_for_status()
         result = response.json()
     valid = bool(result.get("ok") and result.get("valid", result.get("ok")))
-    # Current FazerCards API returns player_name; older integrations used nickname/name.
     player_name = result.get("player_name") or result.get("nickname") or result.get("name")
     if not valid:
         return JSONResponse(status_code=400, content={"ok": False, "error": result.get("message") or "ID не найден"})
     return {"ok": True, "nickname": player_name, "player_name": player_name}
+
+@app.post("/api/validate-telegram")
+async def validate_telegram(request: Request):
+    try:
+        data = await request.json()
+        init_data = data.get("initData")
+        if not init_data:
+            return JSONResponse(content={"ok": False, "error": "No initData"})
+        parsed = dict(parse_qsl(init_data, strict_parsing=True))
+        hash_str = parsed.pop("hash", None)
+        if not hash_str:
+            return JSONResponse(content={"ok": False, "error": "No hash"})
+        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        if calculated_hash != hash_str:
+            return JSONResponse(content={"ok": False, "error": "Invalid hash"})
+        user_json = parsed.get("user")
+        if user_json:
+            user = json.loads(unquote(user_json))
+            return JSONResponse(content={"ok": True, "user": user})
+        return JSONResponse(content={"ok": False, "error": "No user data"})
+    except Exception as e:
+        return JSONResponse(content={"ok": False, "error": str(e)})
 
 @app.post("/api/create-crypto-invoice")
 async def create_crypto_invoice(request: Request):
@@ -389,7 +374,6 @@ async def create_crypto_invoice(request: Request):
             if order:
                 order.status = "invoice_error"
                 await session.commit()
-        logger.exception("Could not create Crypto Pay invoice")
         raise HTTPException(502, "Could not create payment invoice")
 
 @app.post("/api/crypto-webhook")
@@ -420,14 +404,11 @@ async def crypto_webhook(request: Request):
     if invoice.get("fiat") != "RUB":
         raise HTTPException(400, "Unexpected currency")
 
-    # Atomically claim this order so webhook retries cannot submit it twice.
     async with Session() as session:
         order = await session.scalar(select(Order).where(Order.payload_id == payload_id))
         if not order:
-            logger.error("Crypto webhook for unknown order payload")
             return {"ok": True}
         if order.invoice_id != invoice_id or paid_amount != Decimal(order.amount_rub):
-            logger.error("Crypto invoice details do not match saved order")
             raise HTTPException(400, "Invoice mismatch")
         result = await session.execute(
             update(Order).where(Order.payload_id == payload_id, Order.status == "pending")
@@ -457,15 +438,12 @@ async def crypto_webhook(request: Request):
             saved.fazer_order_id = str(fz_order.get("id") or "")
             saved.status = str(fz_order.get("status") or "processing")
             await session.commit()
-        logger.info("FazerCards order accepted; status=%s", fz_order.get("status"))
     except Exception:
-        logger.exception("FazerCards submission failed; order requires reconciliation")
         async with Session() as session:
             saved = await session.scalar(select(Order).where(Order.payload_id == payload_id))
             if saved:
                 saved.status = "supplier_submission_unknown"
                 await session.commit()
-        # Acknowledge only after recording uncertainty; never blindly resubmit with a new key.
     return {"ok": True}
 
 @app.post("/api/fazercards-webhook")
@@ -500,18 +478,13 @@ async def fazercards_webhook(request: Request):
                     order.status = status
                     order.updated_at = datetime.utcnow()
         await session.commit()
-    logger.info("FazerCards webhook received: event=%s status=%s", event.get("event"), status)
     return {"ok": True}
 
-
-
 def require_admin(credentials: HTTPBasicCredentials = Depends(admin_security)):
-    """Protect admin page and APIs with HTTP Basic authentication."""
     expected_password = ADMIN_PASSWORD or ""
     username_ok = hmac.compare_digest(credentials.username.encode("utf-8"), b"admin")
     password_ok = hmac.compare_digest(credentials.password.encode("utf-8"), expected_password.encode("utf-8"))
     if not ADMIN_PASSWORD or not (username_ok and password_ok):
-        from fastapi import Response
         raise HTTPException(
             status_code=401,
             detail="Invalid admin credentials",
@@ -519,11 +492,9 @@ def require_admin(credentials: HTTPBasicCredentials = Depends(admin_security)):
         )
     return True
 
-
 @app.get("/admin")
 async def admin_page(_: bool = Depends(require_admin)):
     return FileResponse("static/admin.html")
-
 
 @app.get("/api/admin/orders")
 async def admin_orders(
@@ -539,6 +510,7 @@ async def admin_orders(
         stmt = select(Order)
         if q.strip():
             term = f"%{q.strip()}%"
+            from sqlalchemy import or_
             conditions = [
                 Order.player_id.ilike(term),
                 Order.player_name.ilike(term),
@@ -548,7 +520,6 @@ async def admin_orders(
             ]
             if q.strip().isdigit():
                 conditions.append(Order.id == int(q.strip()))
-            from sqlalchemy import or_
             stmt = stmt.where(or_(*conditions))
         if status.strip():
             stmt = stmt.where(Order.status == status.strip())
@@ -580,7 +551,6 @@ async def admin_orders(
             ],
         }
 
-
 @app.get("/api/admin/stats")
 async def admin_stats(_: bool = Depends(require_admin)):
     async with Session() as session:
@@ -608,10 +578,8 @@ async def admin_stats(_: bool = Depends(require_admin)):
             "paid_revenue_rub": int(paid_revenue),
         }
 
-
 @app.get("/api/admin/profit")
 async def admin_profit(_: bool = Depends(require_admin)):
-    """Profit report based on paid orders and supplier costs captured at checkout."""
     paid_statuses = (
         "submitting_to_fazer", "processing", "completed", "delivered",
         "failed", "supplier_submission_unknown",
@@ -685,10 +653,8 @@ async def admin_profit(_: bool = Depends(require_admin)):
         "products": product_rows,
     }
 
-
 @app.get("/app")
 async def telegram_mini_app():
     return FileResponse("static/miniapp.html")
-
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
