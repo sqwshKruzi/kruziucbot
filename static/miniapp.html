@@ -465,22 +465,24 @@ script.setAttribute('data-request-access','write');target.appendChild(script);
 }catch(e){target.textContent='Не удалось загрузить вход через Telegram.'}
 }
 window.onTelegramAuth=async function(user){
+const wasAuthenticated=accountData.authenticated;
 try{
-const endpoint=accountData.authenticated?'/api/account/telegram/link-widget':'/api/account/telegram/widget';
+const endpoint=wasAuthenticated?'/api/account/telegram/link-widget':'/api/account/telegram/widget';
 const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...user,payload_ids:guestPayloadIds()})});
 const data=await response.json();if(!response.ok)throw new Error(data.detail||'Ошибка Telegram');
 await refreshAccount();await renderTelegramLogin();
-if(!accountData.authenticated){closeAccount();openOrders()}else{accountStatus.textContent='Telegram успешно привязан к аккаунту.'}
+if(!wasAuthenticated){closeAccount();openOrders()}else{accountStatus.textContent='Telegram успешно привязан к аккаунту.'}
 }catch(e){accountStatus.textContent=e.message}
 };
 async function accountTelegramMiniApp(){
 if(!tg||!tg.initData){accountStatus.textContent='Откройте магазин через Telegram, чтобы войти этим способом.';return}
 try{
-const endpoint=accountData.authenticated?'/api/account/telegram/link-miniapp':'/api/account/telegram/miniapp';
+const wasAuthenticated=accountData.authenticated;
+const endpoint=wasAuthenticated?'/api/account/telegram/link-miniapp':'/api/account/telegram/miniapp';
 const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,payload_ids:guestPayloadIds()})});
 const data=await response.json();if(!response.ok)throw new Error(data.detail||'Ошибка Telegram');
 await refreshAccount();await renderTelegramLogin();
-if(!accountData.authenticated){closeAccount();openOrders()}else{accountStatus.textContent='Telegram успешно привязан к аккаунту.'}
+if(!wasAuthenticated){closeAccount();openOrders()}else{accountStatus.textContent='Telegram успешно привязан к аккаунту.'}
 }catch(e){accountStatus.textContent=e.message}
 }
 async function accountEmailAction(action){
