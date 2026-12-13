@@ -359,8 +359,9 @@ const existing=rows.findIndex(x=>x.payload_id===record.payload_id);
 if(existing>=0)rows[existing]={...rows[existing],...record};else rows.unshift(record);
 writeOrderHistory(rows);
 }
-function openOrders(){ordersModal.classList.add('active');refreshOrders()}
-function closeOrders(){ordersModal.classList.remove('active')}
+let orderRefreshTimer=null;
+function openOrders(){ordersModal.classList.add('active');refreshOrders();if(orderRefreshTimer)clearInterval(orderRefreshTimer);orderRefreshTimer=setInterval(()=>{if(ordersModal.classList.contains('active'))refreshOrders()},15000)}
+function closeOrders(){ordersModal.classList.remove('active');if(orderRefreshTimer){clearInterval(orderRefreshTimer);orderRefreshTimer=null}}
 function addOrderAction(container,label,href,kind){
 const a=document.createElement('a');a.textContent=label;a.href=href;a.className=kind||'';
 if(kind==='order-pay'){a.target='_blank';a.rel='noopener noreferrer'}
