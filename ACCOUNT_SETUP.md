@@ -1,6 +1,6 @@
 # KRUZI UC customer account setup
 
-The account feature supports optional email/password accounts and Telegram sign-in. Guest checkout and device-local order history remain available.
+The account feature supports optional email/password accounts and Telegram sign-in. Customers can link both methods to one account from account settings. Guest checkout and device-local order history remain available.
 
 ## Render environment variables
 
