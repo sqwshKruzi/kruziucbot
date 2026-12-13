@@ -6,7 +6,7 @@ import hashlib
 import logging
 import asyncio
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_CEILING
 
 import httpx
@@ -138,6 +138,36 @@ async def init_db():
         await conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP")
         await conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_orders_invoice_id ON orders (invoice_id)")
         await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_orders_fazer_order_id ON orders (fazer_order_id)")
+
+
+async def expire_unpaid_orders():
+    """Cancel unpaid checkout records after the one-hour invoice window."""
+    cutoff = datetime.utcnow() - timedelta(hours=1)
+    async with Session() as session:
+        result = await session.execute(
+            update(Order)
+            .where(
+                Order.status.in_(("pending", "creating_invoice")),
+                Order.created_at <= cutoff,
+            )
+            .values(status="cancelled", updated_at=datetime.utcnow())
+        )
+        await session.commit()
+        count = result.rowcount or 0
+    if count:
+        logger.info("Automatically cancelled %s unpaid order(s) past the one-hour deadline", count)
+    return count
+
+
+async def expire_unpaid_orders_loop():
+    while True:
+        try:
+            await expire_unpaid_orders()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Could not expire unpaid orders")
+        await asyncio.sleep(60)
 
 def rub_price(price_usd):
     value = Decimal(str(price_usd)) * MARKUP * USD_TO_RUB
@@ -279,13 +309,18 @@ async def poll_telegram():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    task = asyncio.create_task(poll_telegram())
+    # Catch up immediately on deploy, then check every minute.
+    await expire_unpaid_orders()
+    expiry_task = asyncio.create_task(expire_unpaid_orders_loop())
+    telegram_task = asyncio.create_task(poll_telegram())
     yield
-    task.cancel()
-    try:
-        await task
-    except asyncio.CancelledError:
-        pass
+    for task in (telegram_task, expiry_task):
+        task.cancel()
+    for task in (telegram_task, expiry_task):
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
     await engine.dispose()
 
 app = FastAPI(lifespan=lifespan)
@@ -415,6 +450,7 @@ async def public_order_status(payload_id: str):
         "failed": "Не удалось выполнить заказ",
         "refund": "Возврат оформляется",
         "invoice_error": "Не удалось создать счёт",
+        "cancelled": "Срок оплаты истёк — заказ отменён",
     }
     response = JSONResponse({
         "ok": True,
@@ -456,7 +492,7 @@ async function refresh(){try{const r=await fetch('/api/order-status/'+ref,{cache
 document.getElementById('status').textContent=d.status_label;document.getElementById('product').textContent=d.product;
 document.getElementById('amount').textContent=(d.amount_rub??'—')+' ₽';document.getElementById('created').textContent=fmt(d.created_at);
 document.getElementById('updated').textContent='Последнее обновление: '+fmt(d.updated_at);
-if(['completed','failed','refund','invoice_error'].includes(d.status))clearInterval(timer);
+if(['completed','failed','refund','invoice_error','cancelled'].includes(d.status))clearInterval(timer);
 }catch(e){document.getElementById('status').textContent=e.message;document.getElementById('status').classList.add('error');clearInterval(timer)}}
 refresh();const timer=setInterval(refresh,15000);
 </script></body></html>"""
@@ -499,13 +535,28 @@ async def crypto_webhook(request: Request):
         if order.invoice_id != invoice_id or paid_amount != Decimal(order.amount_rub):
             logger.error("Crypto invoice details do not match saved order")
             raise HTTPException(400, "Invoice mismatch")
+        # A paid notification may arrive after the one-hour deadline. Never
+        # submit an expired unpaid order to FazerCards, even if the webhook is late.
+        payment_cutoff = datetime.utcnow() - timedelta(hours=1)
         result = await session.execute(
-            update(Order).where(Order.payload_id == payload_id, Order.status == "pending")
-            .values(status="submitting_to_fazer", updated_at=datetime.utcnow())
+            update(Order).where(
+                Order.payload_id == payload_id,
+                Order.status == "pending",
+                Order.created_at > payment_cutoff,
+            ).values(status="submitting_to_fazer", updated_at=datetime.utcnow())
         )
         await session.commit()
         claimed = result.rowcount == 1
     if not claimed:
+        async with Session() as session:
+            await session.execute(
+                update(Order).where(
+                    Order.payload_id == payload_id,
+                    Order.status == "pending",
+                    Order.created_at <= datetime.utcnow() - timedelta(hours=1),
+                ).values(status="cancelled", updated_at=datetime.utcnow())
+            )
+            await session.commit()
         return {"ok": True}
 
     try:
