@@ -15,6 +15,7 @@ body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 1
 .header{display:flex;align-items:center;margin-bottom:24px;gap:12px;position:relative}.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,rgba(17,38,61,.94),rgba(15,29,49,.82));box-shadow:0 18px 48px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.045)}.hero::after{content:"";position:absolute;right:-26px;top:-46px;width:190px;height:190px;opacity:.13;background:url("60%20uc.png") center/contain no-repeat;transform:rotate(18deg);pointer-events:none}.hero h2,.hero p{position:relative;z-index:1}
 .avatar-img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--acc);background:#333}
 .header-title h1{font-size:20px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
+.header-status{margin-left:auto;align-self:center;padding:6px 10px;border:1px solid rgba(230,161,43,.38);border-radius:999px;background:rgba(230,161,43,.09);color:#f0b64f;font-size:11px;font-weight:900;letter-spacing:1px;line-height:1}
 .header-title p{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
 .hero{background:rgba(0,0,0,0.4);backdrop-filter:blur(10px);padding:20px;border-radius:16px;margin-bottom:24px;border:1px solid var(--border)}
 .hero h2{font-size:22px;margin-bottom:8px;line-height:1.3;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
@@ -238,9 +239,10 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <body>
 <div class="header">
 <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
-<div class="header-title"><h1>KRUZI UC</h1><p>Магазин PUBG Mobile</p></div>
+<div class="header-title"><h1>KRUZI UC</h1></div>
+<span class="header-status" aria-label="Работаем 24/7">24/7</span>
 </div>
-<div class="hero"><div class="hero-kicker"><span class="hero-kicker-dot"></span>PUBG MOBILE STORE</div><h2>Твой PUBG. Твои UC.<br><span>Без лишних шагов.</span></h2><p>Выбери нужный набор, проверь игровой ID и оформи пополнение в пару простых шагов.</p><a class="hero-cta" href="#catalog">Выбрать товар <span aria-hidden="true">↓</span></a></div>
+<div class="hero"><div class="hero-kicker"><span class="hero-kicker-dot"></span>PUBG MOBILE STORE</div><h2>Самые приятные цены.<br><span>Без лишних шагов.</span></h2><p>Выбери нужный набор, проверь игровой ID и оформи пополнение в пару простых шагов.</p><a class="hero-cta" href="#catalog">Выбрать товар <span aria-hidden="true">↓</span></a></div>
 <div class="trust-strip" aria-label="Преимущества магазина"><div class="trust-item"><span class="trust-icon">✓</span><span><b>Проверка ID</b><small>Перед оплатой</small></span></div><div class="trust-item"><span class="trust-icon">⚡</span><span><b>Автопополнение</b><small>После оплаты</small></span></div><div class="trust-item"><span class="trust-icon">₮</span><span><b>USDT / TON</b><small>Через Crypto Pay</small></span></div></div>
 <div class="website-note">
   <div class="website-note-copy"><strong>Оплата в рублях — на нашем сайте</strong>На сайте можно оформить заказ без Telegram Stars.</div>
