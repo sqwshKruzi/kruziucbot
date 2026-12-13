@@ -526,6 +526,14 @@ async def crypto_webhook(request: Request):
     if invoice.get("fiat") != "RUB":
         raise HTTPException(400, "Unexpected currency")
 
+    # Crypto Pay includes paid_at on paid invoices. Use the actual payment time,
+    # not webhook delivery time, so a delayed webhook cannot strand a timely payment.
+    paid_at_raw = invoice.get("paid_at")
+    try:
+        paid_at = datetime.fromisoformat(str(paid_at_raw).replace("Z", "+00:00")).replace(tzinfo=None) if paid_at_raw else datetime.utcnow()
+    except (TypeError, ValueError):
+        paid_at = datetime.utcnow()
+
     # Atomically claim this order so webhook retries cannot submit it twice.
     async with Session() as session:
         order = await session.scalar(select(Order).where(Order.payload_id == payload_id))
@@ -535,14 +543,15 @@ async def crypto_webhook(request: Request):
         if order.invoice_id != invoice_id or paid_amount != Decimal(order.amount_rub):
             logger.error("Crypto invoice details do not match saved order")
             raise HTTPException(400, "Invoice mismatch")
-        # A paid notification may arrive after the one-hour deadline. Never
-        # submit an expired unpaid order to FazerCards, even if the webhook is late.
-        payment_cutoff = datetime.utcnow() - timedelta(hours=1)
+        # Only payments made within the one-hour window are eligible. A timely
+        # payment can safely recover an order the cleanup task already cancelled
+        # if Crypto Pay delivered its webhook late.
         result = await session.execute(
             update(Order).where(
                 Order.payload_id == payload_id,
-                Order.status == "pending",
-                Order.created_at > payment_cutoff,
+                Order.status.in_(("pending", "cancelled")),
+                Order.created_at <= paid_at,
+                Order.created_at > paid_at - timedelta(hours=1),
             ).values(status="submitting_to_fazer", updated_at=datetime.utcnow())
         )
         await session.commit()
@@ -557,6 +566,7 @@ async def crypto_webhook(request: Request):
                 ).values(status="cancelled", updated_at=datetime.utcnow())
             )
             await session.commit()
+        logger.warning("Ignoring Crypto Pay notification for an expired or non-pending order")
         return {"ok": True}
 
     try:
