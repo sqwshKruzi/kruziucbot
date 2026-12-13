@@ -6,7 +6,7 @@ import hashlib
 import logging
 import asyncio
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_CEILING
 
 import httpx
@@ -530,7 +530,8 @@ async def crypto_webhook(request: Request):
     # not webhook delivery time, so a delayed webhook cannot strand a timely payment.
     paid_at_raw = invoice.get("paid_at")
     try:
-        paid_at = datetime.fromisoformat(str(paid_at_raw).replace("Z", "+00:00")).replace(tzinfo=None) if paid_at_raw else datetime.utcnow()
+        parsed_paid_at = datetime.fromisoformat(str(paid_at_raw).replace("Z", "+00:00")) if paid_at_raw else datetime.utcnow()
+        paid_at = parsed_paid_at.astimezone(timezone.utc).replace(tzinfo=None) if parsed_paid_at.tzinfo else parsed_paid_at
     except (TypeError, ValueError):
         paid_at = datetime.utcnow()
 
