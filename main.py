@@ -272,7 +272,7 @@ def verify_telegram_login_widget(auth):
     if not BOT_TOKEN:
         return False
     supplied_hash = str(auth.get("hash", ""))
-    fields = {k: str(v) for k, v in auth.items() if k != "hash" and v is not None}
+    fields = {k: str(v) for k, v in auth.items() if k not in ("hash", "payload_ids") and v is not None}
     check_string = "\n".join(f"{key}={fields[key]}" for key in sorted(fields))
     secret_key = hashlib.sha256(BOT_TOKEN.encode("utf-8")).digest()
     expected = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
