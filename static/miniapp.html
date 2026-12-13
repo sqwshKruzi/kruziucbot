@@ -117,6 +117,23 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 .header{gap:10px;margin:0 -12px 10px;padding:10px 14px;background:rgba(0,0,0,.86);border-bottom:1px solid rgba(224,150,37,.22);backdrop-filter:blur(16px)}
 .avatar-img{width:42px;height:42px;border:2px solid #d99528;box-shadow:0 0 16px rgba(226,153,39,.2)}
 .header-title h1{font-size:19px;letter-spacing:1.1px;color:#fff4df}
+.orders-open{margin-left:auto;flex:0 0 auto;padding:8px 11px;border:1px solid rgba(230,161,43,.42);border-radius:9px;background:rgba(230,161,43,.09);color:#f0b64f;font-size:11px;font-weight:900;cursor:pointer}
+.header-status{margin-left:0!important}
+.orders-content{width:min(100%,560px);max-height:min(88vh,780px);overflow-y:auto}
+.orders-list{display:grid;gap:10px;margin-top:16px}
+.order-entry{padding:14px;border:1px solid rgba(232,177,77,.2);border-radius:12px;background:rgba(255,255,255,.025)}
+.order-entry-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.order-entry-name{font-weight:800;color:#fff4df;font-size:14px;line-height:1.35}
+.order-entry-price{color:#f0b64f;font-weight:900;white-space:nowrap}
+.order-entry-status{margin-top:8px;color:#d4c2a8;font-size:12px;line-height:1.45}
+.order-entry-date{margin-top:5px;color:#988b79;font-size:10px}
+.order-entry-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.order-entry-actions a,.order-entry-actions button{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border-radius:8px;border:1px solid rgba(232,177,77,.32);background:rgba(232,177,77,.1);color:#f0b64f;text-decoration:none;font-size:11px;font-weight:800;cursor:pointer}
+.order-entry-actions .order-pay{background:linear-gradient(180deg,#efb94f,#c98420);color:#1b1005;border:0}
+.orders-empty{padding:26px 14px;text-align:center;color:#b9aa96;font-size:13px;border:1px dashed rgba(219,151,46,.22);border-radius:12px}
+.orders-hint{margin-top:10px;color:#a99b86;font-size:11px;line-height:1.5}
+@media(max-width:390px){.orders-open{padding:7px 8px;font-size:10px}.header-status{font-size:10px!important;padding:5px 7px!important}}
+
 .header-title p{color:#c4a878;letter-spacing:1.4px;font-size:10px}
 .hero{margin:0 -3px 14px;padding:17px 16px;border:1px solid rgba(215,145,38,.36);border-radius:14px;background:linear-gradient(110deg,rgba(47,25,12,.92),rgba(17,12,10,.94) 58%,rgba(65,35,13,.82));box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
 .hero::after{opacity:.12;filter:sepia(1) saturate(1.5)}
@@ -236,9 +253,10 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <div class="header">
 <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
 <div class="header-title"><h1>KRUZI UC</h1></div>
+<button class="orders-open" type="button" onclick="openOrders()">Мои заказы</button>
 <span class="header-status" aria-label="Работаем 24/7">24/7</span>
 </div>
-<div class="hero"><div class="hero-kicker"><span class="hero-kicker-dot"></span>PUBG MOBILE STORE</div><h2>Самые приятные цены.<br><span>Без лишних шагов.</span></h2><p>Выбери нужный набор, проверь игровой ID и оформи пополнение в пару простых шагов.</p><a class="hero-cta" href="#catalog">Выбрать товар <span aria-hidden="true">↓</span></a></div>
+<div class="hero"><div class="hero-kicker"><span class="hero-kicker-dot"></span>PUBG MOBILE STORE</div><h2>Самые приятные цены.<br><span>Моментальное выполнение.</span></h2><p>Выбери нужный набор, проверь игровой ID и оформи пополнение в пару простых шагов.</p><a class="hero-cta" href="#catalog">Выбрать товар <span aria-hidden="true">↓</span></a></div>
 <div class="trust-strip" aria-label="Преимущества магазина"><div class="trust-item"><span class="trust-icon">✓</span><span><b>Проверка ID</b><small>Перед оплатой</small></span></div><div class="trust-item"><span class="trust-icon">⚡</span><span><b>Автопополнение</b><small>После оплаты</small></span></div><div class="trust-item"><span class="trust-icon">₮</span><span><b>USDT / TON</b><small>Через Crypto Pay</small></span></div></div>
 <div class="website-note">
   <div class="website-note-copy"><strong>Оплата в рублях — на нашем сайте</strong>На сайте можно оформить заказ без Telegram Stars.</div>
@@ -255,7 +273,7 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <div id="pWarn" class="p-warn" style="display:none;">⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.</div>
 <div class="p-grid" id="prods"><div class="loading">Загружаем товары...</div></div>
 <div class="d-grid" id="dProds" style="display:none;"><div class="g-col" id="colL"></div><div class="g-col" id="colR"></div></div>
-<a id="orderTrackShortcut" href="#" target="_blank" rel="noopener noreferrer" style="display:none;position:fixed;top:76px;right:14px;z-index:1200;padding:10px 14px;border:1px solid rgba(232,177,77,.55);border-radius:999px;background:rgba(20,14,10,.96);color:#f0b64f;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 6px 22px #0008">Мой заказ ↗</a>
+
 <div class="footer">
 <a id="privLink">Политика конфиденциальности</a>
 <a id="termLink">Пользовательское соглашение</a>
@@ -306,6 +324,14 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <p style="font-size:13px;margin-top:8px;color:#ccc;">3. Мы не храним платежные данные.</p>
 </div>
 </div>
+<div class="chk-modal" id="ordersModal" style="align-items:center;">
+<div class="chk-content orders-content">
+<button class="m-close" onclick="closeOrders()">&times;</button>
+<div class="chk-title">Мои заказы</div>
+<p class="orders-hint">История хранится только на этом устройстве в браузере или Telegram Mini App. Если очистить данные браузера, локальная история может пропасть.</p>
+<div id="ordersList" class="orders-list"><div class="orders-empty">Загружаем историю…</div></div>
+</div>
+</div>
 <div class="chk-modal" id="termModal" style="align-items:center;">
 <div class="chk-content" style="border-radius:20px;max-height:80vh;overflow-y:auto;">
 <button class="m-close" onclick="document.getElementById('termModal').classList.remove('active')">&times;</button>
@@ -316,13 +342,71 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 </div>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')};
-const trackShortcut=document.getElementById('orderTrackShortcut');
-function setTrackShortcut(url){
-if(!url||!trackShortcut)return;
-trackShortcut.href=url;trackShortcut.style.display='block';
-try{localStorage.setItem('kruziLastTrackUrl',url)}catch(e){}
+const ORDER_HISTORY_KEY='kruziOrderHistory';
+const ordersModal=document.getElementById('ordersModal');
+const ordersList=document.getElementById('ordersList');
+function readOrderHistory(){
+try{const rows=JSON.parse(localStorage.getItem(ORDER_HISTORY_KEY)||'[]');return Array.isArray(rows)?rows.filter(x=>x&&x.payload_id):[]}catch(e){return []}
 }
-try{const savedTrackUrl=localStorage.getItem('kruziLastTrackUrl');if(savedTrackUrl)setTrackShortcut(savedTrackUrl)}catch(e){}
+function writeOrderHistory(rows){
+try{localStorage.setItem(ORDER_HISTORY_KEY,JSON.stringify(rows.slice(0,50)))}catch(e){}
+}
+function rememberOrder(data){
+const match=String(data.track_url||'').match(/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/i);
+if(!match)return;
+const rows=readOrderHistory();
+const record={payload_id:match[1],track_url:data.track_url,pay_url:data.pay_url||'',product:data.product||sel?.name||'Заказ PUBG Mobile',amount_rub:Number(data.amount_rub||sel?.priceRub||0),created_at:new Date().toISOString()};
+const existing=rows.findIndex(x=>x.payload_id===record.payload_id);
+if(existing>=0)rows[existing]={...rows[existing],...record};else rows.unshift(record);
+writeOrderHistory(rows);
+}
+let orderRefreshTimer=null;
+function openOrders(){ordersModal.classList.add('active');refreshOrders();if(orderRefreshTimer)clearInterval(orderRefreshTimer);orderRefreshTimer=setInterval(()=>{if(ordersModal.classList.contains('active'))refreshOrders()},15000)}
+function closeOrders(){ordersModal.classList.remove('active');if(orderRefreshTimer){clearInterval(orderRefreshTimer);orderRefreshTimer=null}}
+function addOrderAction(container,label,href,kind){
+const a=document.createElement('a');a.textContent=label;a.href=href;a.className=kind||'';
+if(kind==='order-pay'){a.target='_blank';a.rel='noopener noreferrer'}
+container.appendChild(a);
+}
+function renderOrders(rows){
+ordersList.replaceChildren();
+if(!rows.length){const empty=document.createElement('div');empty.className='orders-empty';empty.textContent='Пока заказов нет. Оформленные заказы появятся здесь.';ordersList.appendChild(empty);return}
+rows.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+for(const order of rows){
+const card=document.createElement('article');card.className='order-entry';
+const top=document.createElement('div');top.className='order-entry-top';
+const name=document.createElement('div');name.className='order-entry-name';name.textContent=order.product||'Заказ PUBG Mobile';
+const price=document.createElement('div');price.className='order-entry-price';price.textContent=(Number(order.amount_rub)||0)+' ₽';top.append(name,price);card.appendChild(top);
+const status=document.createElement('div');status.className='order-entry-status';status.textContent=order.display_status||order.status_label||'Статус обновляется';card.appendChild(status);
+const date=document.createElement('div');date.className='order-entry-date';date.textContent=order.created_at?'Создан: '+new Date(order.created_at).toLocaleString('ru-RU'):'Дата не указана';card.appendChild(date);
+const actions=document.createElement('div');actions.className='order-entry-actions';
+const expires=order.created_at?new Date(order.created_at).getTime()+3600000:0;
+const canPay=order.status==='pending'&&order.pay_url&&Date.now()<expires;
+if(canPay){const pay=document.createElement('a');pay.textContent='Оплатить';pay.href=order.pay_url;pay.target='_blank';pay.rel='noopener noreferrer';pay.className='order-pay';actions.appendChild(pay)}
+addOrderAction(actions,'Подробнее',order.track_url||('/track/'+order.payload_id),'');
+card.appendChild(actions);ordersList.appendChild(card);
+}
+}
+async function refreshOrders(){
+const rows=readOrderHistory();
+if(!rows.length){renderOrders(rows);return}
+ordersList.innerHTML='<div class="orders-empty">Обновляем статусы заказов…</div>';
+const updated=await Promise.all(rows.map(async order=>{
+try{
+const response=await fetch('/api/order-status/'+encodeURIComponent(order.payload_id),{cache:'no-store'});
+const data=await response.json();
+if(response.ok&&data.ok){
+const next={...order,product:data.product||order.product,amount_rub:data.amount_rub??order.amount_rub,status:data.status,status_label:data.status_label,created_at:data.created_at||order.created_at};
+if(next.status==='pending'&&next.created_at&&Date.now()>=new Date(next.created_at).getTime()+3600000){next.display_status='Срок оплаты истёк — заказ отменяется. Обновите статус через минуту.'}
+else next.display_status=data.status_label;
+return next;
+}
+return {...order,display_status:order.status_label||'Не удалось обновить статус'};
+}catch(e){return {...order,display_status:order.status_label||'Нет соединения — показан последний известный статус'}}
+}));
+writeOrderHistory(updated);renderOrders(updated);
+}
+
 
 const B_URL="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
 let all=[],curr='uc',sel=null,valid=false,verifiedPlayerName='';
@@ -409,7 +493,7 @@ try{
 const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:currentId,player_name:verifiedPlayerName})});
 const r=await res.json();
 if(r.ok&&r.pay_url){
-if(r.track_url)setTrackShortcut(r.track_url);
+if(r.track_url)rememberOrder({track_url:r.track_url,pay_url:r.pay_url,product:sel.name,amount_rub:sel.priceRub});
 if(paymentWindow){
 paymentWindow.location.href=r.pay_url;
 }else if(tg){
