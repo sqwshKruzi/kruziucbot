@@ -106,6 +106,64 @@ body{max-width:1180px;margin:0 auto;padding:24px 28px 110px}
 .d-grid .p-card .title{min-height:32px;display:flex;align-items:center;justify-content:center}
 .d-grid .p-card .price{min-height:24px;display:flex;align-items:center;justify-content:center}
 .d-grid .b-select{min-height:46px;flex:0 0 46px}
+
+/* DreamUC-inspired KRUZI UC visual refresh — original KRUZI styling */
+:root{--bg:#080706;--card:rgba(22,16,12,.94);--text:#fffaf0;--muted:#b9afa2;--acc:#e6a12b;--border:rgba(226,157,48,.25);--green:#d99120;--gold:#e5a02b}
+html{background:#080706;scroll-behavior:smooth}
+body{padding:10px 12px 112px;background:radial-gradient(ellipse at 50% -12%,rgba(154,83,20,.24),transparent 42%),radial-gradient(ellipse at 0% 40%,rgba(89,42,16,.20),transparent 35%),linear-gradient(180deg,#090706 0%,#100a08 55%,#080706 100%);color:var(--text)}
+body::before{background:radial-gradient(ellipse at 50% 20%,rgba(220,142,36,.07),transparent 40%),linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.45))}
+body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
+.header{gap:10px;margin:0 -12px 10px;padding:10px 14px;background:rgba(0,0,0,.86);border-bottom:1px solid rgba(224,150,37,.22);backdrop-filter:blur(16px)}
+.avatar-img{width:42px;height:42px;border:2px solid #d99528;box-shadow:0 0 16px rgba(226,153,39,.2)}
+.header-title h1{font-size:19px;letter-spacing:1.1px;color:#fff4df}
+.header-title p{color:#c4a878;letter-spacing:1.4px;font-size:10px}
+.hero{margin:0 -3px 14px;padding:17px 16px;border:1px solid rgba(215,145,38,.36);border-radius:14px;background:linear-gradient(110deg,rgba(47,25,12,.92),rgba(17,12,10,.94) 58%,rgba(65,35,13,.82));box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
+.hero::after{opacity:.12;filter:sepia(1) saturate(1.5)}
+.hero h2{font-size:clamp(20px,5vw,27px);line-height:1.16;color:#fff7e9;letter-spacing:-.3px}
+.hero p{font-size:12px;color:#c7b9a6;max-width:85%}
+.website-note{border:1px solid rgba(228,157,43,.35)!important;background:linear-gradient(110deg,rgba(69,42,15,.55),rgba(20,14,10,.9))!important;color:#e8d5b5!important;border-radius:12px!important}
+.website-note strong{color:#ffc45b!important}
+.tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 14px;padding:3px 12px 8px;position:sticky;top:0;background:rgba(8,7,6,.88);backdrop-filter:blur(14px);z-index:20}
+.tabs::-webkit-scrollbar{display:none}
+.tabs::before{display:none}
+.tab-btn{flex:0 0 auto;width:auto;min-width:66px;min-height:38px;padding:9px 14px;border:1px solid rgba(219,151,46,.26);border-radius:9px;background:rgba(36,25,16,.86);color:#c8b99f;font-size:12px;box-shadow:none}
+.tab-btn.active{background:linear-gradient(180deg,#efb64f,#c7831c);border-color:#f1bd61;color:#1b1005;box-shadow:0 4px 14px rgba(204,126,24,.23),inset 0 1px 0 rgba(255,255,255,.28)}
+.p-warn{background:rgba(105,65,17,.22);border:1px solid rgba(226,158,48,.42);color:#f2c56f;border-radius:10px}
+.p-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:24px}
+.d-grid{gap:9px;margin-bottom:24px}
+.g-col{gap:9px}
+.c-title{color:#e5ad4e;letter-spacing:.8px}
+.p-card{border:1px solid rgba(207,143,45,.28);border-radius:12px;background:linear-gradient(160deg,rgba(27,19,15,.97),rgba(9,8,8,.98));box-shadow:0 8px 20px rgba(0,0,0,.34);backdrop-filter:blur(10px)}
+.p-card:hover{transform:translateY(-2px);border-color:rgba(239,177,73,.72);box-shadow:0 12px 24px rgba(0,0,0,.4),0 0 15px rgba(219,147,42,.08)}
+.p-card.sel{border-color:#efb64f;box-shadow:0 0 0 1px rgba(239,182,79,.35),0 0 20px rgba(226,153,39,.16)}
+.p-img-a{height:clamp(78px,19vw,112px);padding:10px;background:linear-gradient(145deg,rgba(76,45,19,.35),rgba(9,8,8,.75));border-bottom:1px solid rgba(210,144,42,.12)}
+.p-img{filter:drop-shadow(0 5px 8px rgba(0,0,0,.35))}
+.i-icon{background:rgba(0,0,0,.75);border:1px solid rgba(224,164,72,.5);color:#f2bd5b}
+.i-tip{border-color:#d99528;background:rgba(15,10,7,.98)}
+.p-info{min-height:76px;padding:10px 7px 9px;justify-content:center}
+.p-card .title{font-size:clamp(11px,2.7vw,13px);line-height:1.2;color:#fff6e8;min-height:2.35em;display:flex;align-items:center;justify-content:center}
+.p-card .price{font-size:16px;color:#f3b84e;text-shadow:0 0 14px rgba(229,160,43,.18)}
+.b-select{background:linear-gradient(180deg,#e9ad43,#bd7918);color:#1b1005;padding:9px 6px;font-size:12px;font-weight:900;letter-spacing:.1px}
+.p-card:hover .b-select{filter:brightness(1.1)}
+.f-cart{bottom:0;background:rgba(12,9,7,.96);border-top:1px solid rgba(225,155,44,.4);box-shadow:0 -8px 28px rgba(0,0,0,.55)}
+.c-title2{color:#bcae9c}.c-price{color:#f2bd5b}
+.b-buy{background:linear-gradient(180deg,#efb64f,#c7831c);color:#1a1006;box-shadow:0 4px 12px rgba(188,119,23,.25)}
+.b-clear{background:rgba(255,255,255,.08);border:1px solid rgba(226,157,48,.2)}
+.chk-modal{background:rgba(0,0,0,.88);backdrop-filter:blur(8px)}
+.chk-content{background:linear-gradient(160deg,#21170f,#0c0907 72%);border:1px solid rgba(226,157,48,.32);border-bottom:0;border-radius:18px 18px 0 0;max-width:560px}
+.chk-title{color:#fff3df}
+.o-sum{background:rgba(255,255,255,.045);border-color:rgba(226,157,48,.2)}
+.o-price{color:#f2bd5b}
+.c-input{background:rgba(0,0,0,.42);border-color:rgba(226,157,48,.25)}
+.c-input:focus{border-color:#e4a13b}
+.b-check{background:rgba(226,157,48,.12);border-color:rgba(226,157,48,.4);color:#f2bd5b}
+.p-btn{background:rgba(255,255,255,.07);border-color:rgba(226,157,48,.2)}
+.p-btn[style*="26A17B"]{background:linear-gradient(100deg,#a96c19,#e3a238)!important;color:#1b1005!important}
+.footer{border-top:1px solid rgba(226,157,48,.18);color:#b9aa96}
+.footer a{color:#c9a76e}
+@media(min-width:700px){body{max-width:1180px;margin:0 auto;padding-left:22px;padding-right:22px}.header{margin-left:-22px;margin-right:-22px;padding-left:24px;padding-right:24px}.p-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.p-img-a{height:150px}.p-info{min-height:86px}.d-grid{gap:14px}.g-col{gap:14px}.hero{padding:24px}.tabs{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px}}
+@media(max-width:360px){body{padding-left:9px;padding-right:9px}.p-grid{gap:7px}.p-card .title{font-size:10px}.p-card .price{font-size:14px}.b-select{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -115,7 +173,8 @@ body{max-width:1180px;margin:0 auto;padding:24px 28px 110px}
 </div>
 <div class="hero"><h2>Пополняй UC<br>быстро и удобно</h2><p>Выбирай набор и указывай свой игровой ID. Автоматическая доставка.</p></div>
 <div class="website-note">
-  <div class="website-note-copy"><strong>Официальный сайт KRUZI UC</strong>Цены указаны в RUB. Сейчас подключён Crypto Pay: счёт в RUB, оплата USDT/TON.</div>
+  <div class="website-note-copy"><strong>Оплата в рублях — на нашем сайте</strong>На сайте можно оформить заказ без Telegram Stars. Сейчас подключён Crypto Pay: счёт в RUB, оплата USDT/TON.</div>
+  <a href="/" onclick="if(window.Telegram?.WebApp){event.preventDefault();Telegram.WebApp.openLink(window.location.origin)}">ОТКРЫТЬ САЙТ</a>
 </div>
 <div class="tabs">
 <button class="tab-btn active" id="tUc" onclick="swTab('uc')">UC</button>
@@ -182,7 +241,7 @@ body{max-width:1180px;margin:0 auto;padding:24px 28px 110px}
 </div>
 </div>
 <script>
-const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#07111f');tg.setBackgroundColor('#07111f')}
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')}
 const B_URL="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
 let all=[],curr='uc',sel=null,valid=false;
 const pCont=document.getElementById('prods'),dCont=document.getElementById('dProds'),colL=document.getElementById('colL'),colR=document.getElementById('colR');
