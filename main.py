@@ -162,6 +162,10 @@ async def init_db():
 
 
 
+def token_hash(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 def clean_guest_payloads(values):
     cleaned = []
     for value in (values or [])[:50]:
