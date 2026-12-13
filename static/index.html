@@ -253,6 +253,7 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <div id="pWarn" class="p-warn" style="display:none;">⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.</div>
 <div class="p-grid" id="prods"><div class="loading">Загружаем товары...</div></div>
 <div class="d-grid" id="dProds" style="display:none;"><div class="g-col" id="colL"></div><div class="g-col" id="colR"></div></div>
+<a id="orderTrackShortcut" href="#" target="_blank" rel="noopener noreferrer" style="display:none;position:fixed;top:76px;right:14px;z-index:1200;padding:10px 14px;border:1px solid rgba(232,177,77,.55);border-radius:999px;background:rgba(20,14,10,.96);color:#f0b64f;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 6px 22px #0008">Мой заказ ↗</a>
 <div class="footer">
 <a id="privLink">Политика конфиденциальности</a>
 <a id="termLink">Пользовательское соглашение</a>
@@ -312,7 +313,15 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 </div>
 </div>
 <script>
-const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')}
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')};
+const trackShortcut=document.getElementById('orderTrackShortcut');
+function setTrackShortcut(url){
+if(!url||!trackShortcut)return;
+trackShortcut.href=url;trackShortcut.style.display='block';
+try{localStorage.setItem('kruziLastTrackUrl',url)}catch(e){}
+}
+try{const savedTrackUrl=localStorage.getItem('kruziLastTrackUrl');if(savedTrackUrl)setTrackShortcut(savedTrackUrl)}catch(e){}
+
 const B_URL="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
 let all=[],curr='uc',sel=null,valid=false,verifiedPlayerName='';
 const pCont=document.getElementById('prods'),dCont=document.getElementById('dProds'),colL=document.getElementById('colL'),colR=document.getElementById('colR');
@@ -394,6 +403,7 @@ try{
 const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim(),player_name:verifiedPlayerName})});
 const r=await res.json();
 if(r.ok&&r.pay_url){
+if(r.track_url)setTrackShortcut(r.track_url);
 if(tg){
 tg.openLink(r.pay_url); // Открываем ссылку на оплату в Crypto Bot
 tg.showAlert('После оплаты вернитесь в бота. Заказ будет обработан автоматически.');
