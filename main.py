@@ -11,7 +11,7 @@ from decimal import Decimal, ROUND_CEILING
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Depends
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Column, DateTime, Integer, String, Numeric, select, update, func, desc
@@ -383,7 +383,7 @@ async def create_crypto_invoice(request: Request):
             order.invoice_id = str(invoice["invoice_id"])
             order.status = "pending"
             await session.commit()
-        return {"ok": True, "pay_url": invoice["bot_invoice_url"]}
+        return {"ok": True, "pay_url": invoice["bot_invoice_url"], "track_url": f"/track/{payload_id}"}
     except Exception:
         async with Session() as session:
             order = await session.scalar(select(Order).where(Order.payload_id == payload_id))
@@ -392,6 +392,75 @@ async def create_crypto_invoice(request: Request):
                 await session.commit()
         logger.exception("Could not create Crypto Pay invoice")
         raise HTTPException(502, "Could not create payment invoice")
+
+
+@app.get("/api/order-status/{payload_id}")
+async def public_order_status(payload_id: str):
+    """Expose only minimal status data to the holder of an unguessable order reference."""
+    try:
+        order_ref = str(uuid.UUID(payload_id))
+    except (ValueError, AttributeError):
+        raise HTTPException(404, "Order not found")
+    async with Session() as session:
+        order = await session.scalar(select(Order).where(Order.payload_id == order_ref))
+    if not order:
+        raise HTTPException(404, "Order not found")
+    labels = {
+        "creating_invoice": "Создаём счёт",
+        "pending": "Ожидает оплаты",
+        "submitting_to_fazer": "Оплата получена — отправляем заказ",
+        "supplier_submission_unknown": "Проверяем статус заказа",
+        "processing": "Пополнение выполняется",
+        "completed": "Пополнение завершено",
+        "failed": "Не удалось выполнить заказ",
+        "refund": "Возврат оформляется",
+        "invoice_error": "Не удалось создать счёт",
+    }
+    response = JSONResponse({
+        "ok": True,
+        "product": order.product_name or order.offer_id,
+        "amount_rub": order.amount_rub,
+        "status": order.status,
+        "status_label": labels.get(order.status, "Статус обновляется"),
+        "created_at": order.created_at.isoformat() if order.created_at else None,
+        "updated_at": order.updated_at.isoformat() if order.updated_at else None,
+    })
+    response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+@app.get("/track/{payload_id}", response_class=HTMLResponse)
+async def order_tracking_page(payload_id: str):
+    try:
+        order_ref = str(uuid.UUID(payload_id))
+    except (ValueError, AttributeError):
+        raise HTTPException(404, "Order not found")
+    page = """<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мой заказ — KRUZI UC</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;background:#090706;color:#fffaf0;font:15px Arial,sans-serif;display:grid;place-items:center}
+.card{width:min(100%,480px);padding:26px;border:1px solid rgba(226,157,48,.3);border-radius:18px;background:linear-gradient(155deg,#21170f,#0c0907 72%);box-shadow:0 20px 60px #0008}
+.brand{color:#f0b64f;font-size:12px;font-weight:900;letter-spacing:2px}.muted{color:#b9aa96}.status{margin:20px 0 8px;padding:15px;border:1px solid rgba(232,177,77,.25);border-radius:12px;background:rgba(232,177,77,.08);font-size:18px;font-weight:800}
+.line{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid rgba(226,157,48,.12)}.line span:first-child{color:#b9aa96}.line strong{text-align:right;overflow-wrap:anywhere}
+.note{margin-top:20px;color:#b9aa96;font-size:12px;line-height:1.55}.back{display:inline-block;margin-top:22px;color:#f0b64f;text-decoration:none;font-weight:700}
+.error{color:#ffb1a8}.refresh{margin-top:15px;color:#b9aa96;font-size:11px}
+</style></head><body><main class="card"><div class="brand">KRUZI UC · ЗАКАЗ</div><h1 style="font-size:25px;margin:12px 0 4px">Отслеживание заказа</h1>
+<p class="muted" style="margin:0">Статус обновляется автоматически.</p><div id="status" class="status">Загружаем заказ…</div>
+<div class="line"><span>Товар</span><strong id="product">—</strong></div><div class="line"><span>Сумма</span><strong id="amount">—</strong></div>
+<div class="line"><span>Создан</span><strong id="created">—</strong></div><div class="refresh" id="updated"></div>
+<p class="note">Не передавайте эту ссылку другим людям: она открывает информацию о вашем заказе. Если статус долго не меняется, напишите в поддержку магазина.</p>
+<a class="back" href="/">← Вернуться в магазин</a></main>
+<script>
+const ref="__ORDER_REF__";
+const fmt=v=>v?new Date(v).toLocaleString('ru-RU'):'—';
+async function refresh(){try{const r=await fetch('/api/order-status/'+ref,{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.detail||'Заказ не найден');
+document.getElementById('status').textContent=d.status_label;document.getElementById('product').textContent=d.product;
+document.getElementById('amount').textContent=(d.amount_rub??'—')+' ₽';document.getElementById('created').textContent=fmt(d.created_at);
+document.getElementById('updated').textContent='Последнее обновление: '+fmt(d.updated_at);
+if(['completed','failed','refund','invoice_error'].includes(d.status))clearInterval(timer);
+}catch(e){document.getElementById('status').textContent=e.message;document.getElementById('status').classList.add('error');clearInterval(timer)}}
+refresh();const timer=setInterval(refresh,15000);
+</script></body></html>"""
+    return HTMLResponse(page.replace("__ORDER_REF__", order_ref), headers={"Cache-Control": "no-store"})
 
 @app.post("/api/crypto-webhook")
 async def crypto_webhook(request: Request):
