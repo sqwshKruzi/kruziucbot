@@ -156,6 +156,7 @@ class EmailVerification(Base):
     password_hash = Column(String(256), nullable=False)
     token_hash = Column(String(64), unique=True, index=True, nullable=False)
     guest_payloads = Column(Text, nullable=True)
+    account_id = Column(Integer, nullable=True)
     expires_at = Column(DateTime, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
@@ -545,14 +546,20 @@ async def customer_email_register(request: Request):
     if not all((SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM)):
         raise HTTPException(503, "Регистрация по email пока не настроена: ожидаются настройки почты")
     token = secrets.token_urlsafe(40)
+    linked_user_id = await current_customer_id(request)
     async with Session() as session:
         existing = await session.scalar(select(CustomerAccount).where(CustomerAccount.email == email))
         if existing:
             raise HTTPException(409, "Аккаунт с таким email уже существует. Войдите или используйте Telegram.")
         await session.execute(update(EmailVerification).where(EmailVerification.email == email)
                               .values(expires_at=datetime.utcnow()))
+        if linked_user_id:
+            linked_user = await session.get(CustomerAccount, linked_user_id)
+            if not linked_user or linked_user.email:
+                raise HTTPException(409, "У аккаунта уже есть email")
         session.add(EmailVerification(
             email=email, password_hash=hash_password(password), token_hash=token_hash(token),
+            account_id=linked_user_id,
             guest_payloads=json.dumps(clean_guest_payloads(data.get("payload_ids"))),
             expires_at=datetime.utcnow()+timedelta(minutes=30)
         ))
@@ -576,10 +583,18 @@ async def customer_email_verify(token: str):
         ))
         if not verification:
             raise HTTPException(400, "Ссылка недействительна или уже истекла")
-        user = CustomerAccount(email=verification.email, password_hash=verification.password_hash,
-                               email_verified=datetime.utcnow())
-        session.add(user)
-        await session.flush()
+        if verification.account_id:
+            user = await session.get(CustomerAccount, verification.account_id)
+            if not user or user.email:
+                raise HTTPException(409, "Не удалось привязать email к аккаунту")
+            user.email = verification.email
+            user.password_hash = verification.password_hash
+            user.email_verified = datetime.utcnow()
+        else:
+            user = CustomerAccount(email=verification.email, password_hash=verification.password_hash,
+                                   email_verified=datetime.utcnow())
+            session.add(user)
+            await session.flush()
         try:
             payload_ids = json.loads(verification.guest_payloads or "[]")
         except Exception:
@@ -642,6 +657,42 @@ async def customer_telegram_widget(request: Request):
     if not verify_telegram_login_widget(data):
         raise HTTPException(401, "Проверка Telegram не пройдена. Попробуйте ещё раз.")
     return await finish_telegram_login(data, data.get("payload_ids"))
+
+
+async def link_telegram_identity(request, user_data):
+    user_id = await current_customer_id(request)
+    if not user_id:
+        raise HTTPException(401, "Сначала войдите в аккаунт")
+    telegram_id = str(user_data.get("id", ""))
+    if not telegram_id.isdigit() or len(telegram_id) > 32:
+        raise HTTPException(401, "Не удалось подтвердить Telegram")
+    async with Session() as session:
+        user = await session.get(CustomerAccount, user_id)
+        owner = await session.scalar(select(CustomerAccount).where(CustomerAccount.telegram_id == telegram_id))
+        if not user:
+            raise HTTPException(401, "Аккаунт не найден")
+        if owner and owner.id != user_id:
+            raise HTTPException(409, "Этот Telegram уже привязан к другому аккаунту")
+        if user.telegram_id and user.telegram_id != telegram_id:
+            raise HTTPException(409, "К аккаунту уже привязан другой Telegram")
+        user.telegram_id = telegram_id
+        await session.commit()
+    return JSONResponse({"ok": True, "message": "Telegram привязан к аккаунту"})
+
+@app.post("/api/account/telegram/link-miniapp")
+async def customer_telegram_link_miniapp(request: Request):
+    data = await request.json()
+    user = verify_telegram_webapp(str(data.get("init_data", "")))
+    if not user:
+        raise HTTPException(401, "Не удалось проверить вход через Telegram. Откройте Mini App заново.")
+    return await link_telegram_identity(request, user)
+
+@app.post("/api/account/telegram/link-widget")
+async def customer_telegram_link_widget(request: Request):
+    data = await request.json()
+    if not verify_telegram_login_widget(data):
+        raise HTTPException(401, "Проверка Telegram не пройдена. Попробуйте ещё раз.")
+    return await link_telegram_identity(request, data)
 
 @app.get("/api/account/me")
 async def customer_account_me(request: Request):
