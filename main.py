@@ -6,16 +6,13 @@ import hashlib
 import logging
 import asyncio
 import secrets
-import smtplib
-import ssl
-from email.message import EmailMessage
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_CEILING
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Depends
-from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Column, DateTime, Integer, String, Numeric, Text, select, update, func, desc
@@ -31,12 +28,6 @@ FAZER_WEBHOOK_SECRET = os.getenv("FAZER_WEBHOOK_SECRET")
 DATABASE_URL = os.getenv("DATABASE_URL")
 CRYPTO_PAY_TOKEN = os.getenv("CRYPTO_PAY_TOKEN")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
-TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "").lstrip("@")
-SMTP_HOST = os.getenv("SMTP_HOST")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER = os.getenv("SMTP_USER")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
-SMTP_FROM = os.getenv("SMTP_FROM") or SMTP_USER
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://kruziucbot.onrender.com").rstrip("/")
 admin_security = HTTPBasic()
 
@@ -135,10 +126,7 @@ class Order(Base):
 class CustomerAccount(Base):
     __tablename__ = "customer_accounts"
     id = Column(Integer, primary_key=True)
-    email = Column(String(254), unique=True, index=True, nullable=True)
-    password_hash = Column(String(256), nullable=True)
-    telegram_id = Column(String(32), unique=True, index=True, nullable=True)
-    email_verified = Column(DateTime, nullable=True)
+    telegram_id = Column(String(32), unique=True, index=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 class AccountSession(Base):
@@ -146,17 +134,6 @@ class AccountSession(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, nullable=False, index=True)
     token_hash = Column(String(64), unique=True, index=True, nullable=False)
-    expires_at = Column(DateTime, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-
-class EmailVerification(Base):
-    __tablename__ = "email_verifications"
-    id = Column(Integer, primary_key=True)
-    email = Column(String(254), index=True, nullable=False)
-    password_hash = Column(String(256), nullable=False)
-    token_hash = Column(String(64), unique=True, index=True, nullable=False)
-    guest_payloads = Column(Text, nullable=True)
-    account_id = Column(Integer, nullable=True)
     expires_at = Column(DateTime, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
@@ -185,22 +162,9 @@ async def init_db():
 
 
 
-def hash_password(password):
-    salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=64)
-    return salt.hex() + "$" + digest.hex()
-
-def check_password(password, stored):
-    try:
-        salt_hex, expected = stored.split("$", 1)
-        actual = hashlib.scrypt(password.encode("utf-8"), salt=bytes.fromhex(salt_hex),
-                                n=2**14, r=8, p=1, dklen=64).hex()
-        return hmac.compare_digest(actual, expected)
-    except Exception:
-        return False
-
 def token_hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
 
 def clean_guest_payloads(values):
     cleaned = []
@@ -239,34 +203,6 @@ async def create_customer_session(session, user_id):
     session.add(AccountSession(user_id=user_id, token_hash=token_hash(token),
                                expires_at=datetime.utcnow()+timedelta(days=30)))
     return token
-
-def send_verification_email(recipient, verify_url):
-    if not all((SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM)):
-        raise RuntimeError("Email delivery is not configured")
-    message = EmailMessage()
-    message["Subject"] = "Подтвердите email — KRUZI UC"
-    message["From"] = SMTP_FROM
-    message["To"] = recipient
-    message.set_content(
-        "Здравствуйте! Чтобы подтвердить email и завершить регистрацию KRUZI UC, "
-        "откройте ссылку (она действует 30 минут): " + verify_url
-    )
-    message.add_alternative(
-        '<div style="font-family:Arial,sans-serif;background:#100b08;color:#fff4df;padding:28px">'
-        '<h2 style="color:#f0b64f">KRUZI UC</h2><p>Подтвердите email, чтобы завершить регистрацию.</p>'
-        '<p><a style="display:inline-block;padding:12px 18px;background:#e6a12b;color:#1b1005;'
-        'text-decoration:none;border-radius:8px;font-weight:bold" href="' + verify_url +
-        '">Подтвердить email</a></p><p>Ссылка действует 30 минут.</p></div>', subtype="html")
-    context = ssl.create_default_context()
-    if SMTP_PORT == 465:
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=context, timeout=20) as server:
-            server.login(SMTP_USER, SMTP_PASSWORD)
-            server.send_message(message)
-    else:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-            server.starttls(context=context)
-            server.login(SMTP_USER, SMTP_PASSWORD)
-            server.send_message(message)
 
 def verify_telegram_login_widget(auth):
     if not BOT_TOKEN:
@@ -531,99 +467,18 @@ async def validate_player(request: Request):
 
 @app.get("/api/account/config")
 async def customer_account_config():
-    return {"ok": True, "telegram_bot_username": TELEGRAM_BOT_USERNAME or None}
-
-@app.post("/api/account/email/register")
-async def customer_email_register(request: Request):
-    data = await request.json()
-    email = str(data.get("email", "")).strip().lower()
-    password = str(data.get("password", ""))
-    import re
-    if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        raise HTTPException(400, "Введите корректный email")
-    if len(password) < 10 or len(password) > 128:
-        raise HTTPException(400, "Пароль должен содержать от 10 до 128 символов")
-    if not all((SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM)):
-        raise HTTPException(503, "Регистрация по email пока не настроена: ожидаются настройки почты")
-    token = secrets.token_urlsafe(40)
-    linked_user_id = await current_customer_id(request)
-    async with Session() as session:
-        existing = await session.scalar(select(CustomerAccount).where(CustomerAccount.email == email))
-        if existing:
-            raise HTTPException(409, "Аккаунт с таким email уже существует. Войдите или используйте Telegram.")
-        await session.execute(update(EmailVerification).where(EmailVerification.email == email)
-                              .values(expires_at=datetime.utcnow()))
-        if linked_user_id:
-            linked_user = await session.get(CustomerAccount, linked_user_id)
-            if not linked_user or linked_user.email:
-                raise HTTPException(409, "У аккаунта уже есть email")
-        session.add(EmailVerification(
-            email=email, password_hash=hash_password(password), token_hash=token_hash(token),
-            account_id=linked_user_id,
-            guest_payloads=json.dumps(clean_guest_payloads(data.get("payload_ids"))),
-            expires_at=datetime.utcnow()+timedelta(minutes=30)
-        ))
-        await session.commit()
-    verify_url = f"{PUBLIC_BASE_URL}/api/account/email/verify?token={token}"
+    if not BOT_TOKEN:
+        return {"ok": True, "telegram_bot_username": None}
     try:
-        await asyncio.to_thread(send_verification_email, email, verify_url)
+        async with httpx.AsyncClient(timeout=8) as client:
+            response = await client.get(f"https://api.telegram.org/bot{BOT_TOKEN}/getMe")
+            response.raise_for_status()
+            result = response.json()
+        username = result.get("result", {}).get("username") if result.get("ok") else None
+        return {"ok": True, "telegram_bot_username": username}
     except Exception:
-        logger.exception("Could not send KRUZI UC email verification")
-        raise HTTPException(502, "Не удалось отправить письмо. Проверьте настройки почты или попробуйте позже.")
-    return {"ok": True, "message": "Письмо для подтверждения отправлено. Проверьте входящие и папку Спам."}
-
-@app.get("/api/account/email/verify")
-async def customer_email_verify(token: str):
-    if not token or len(token) > 200:
-        raise HTTPException(400, "Недействительная ссылка")
-    async with Session() as session:
-        verification = await session.scalar(select(EmailVerification).where(
-            EmailVerification.token_hash == token_hash(token),
-            EmailVerification.expires_at > datetime.utcnow()
-        ))
-        if not verification:
-            raise HTTPException(400, "Ссылка недействительна или уже истекла")
-        if verification.account_id:
-            user = await session.get(CustomerAccount, verification.account_id)
-            if not user or user.email:
-                raise HTTPException(409, "Не удалось привязать email к аккаунту")
-            user.email = verification.email
-            user.password_hash = verification.password_hash
-            user.email_verified = datetime.utcnow()
-        else:
-            user = CustomerAccount(email=verification.email, password_hash=verification.password_hash,
-                                   email_verified=datetime.utcnow())
-            session.add(user)
-            await session.flush()
-        try:
-            payload_ids = json.loads(verification.guest_payloads or "[]")
-        except Exception:
-            payload_ids = []
-        await link_guest_orders(session, user.id, payload_ids)
-        session.delete(verification)
-        session_token = await create_customer_session(session, user.id)
-        await session.commit()
-    response = RedirectResponse(url="/?email_verified=1", status_code=303)
-    set_customer_cookie(response, session_token)
-    return response
-
-@app.post("/api/account/email/login")
-async def customer_email_login(request: Request):
-    data = await request.json()
-    email = str(data.get("email", "")).strip().lower()
-    password = str(data.get("password", ""))
-    async with Session() as session:
-        user = await session.scalar(select(CustomerAccount).where(CustomerAccount.email == email))
-        if not user or not user.password_hash or not user.email_verified or not check_password(password, user.password_hash):
-            raise HTTPException(401, "Неверный email/пароль или email ещё не подтверждён")
-        await link_guest_orders(session, user.id, data.get("payload_ids"))
-        session_token = await create_customer_session(session, user.id)
-        await session.commit()
-        user_id = user.id
-        account_email = user.email
-    response = JSONResponse({"ok": True, "email": account_email, "user_id": user_id})
-    set_customer_cookie(response, session_token)
-    return response
+        logger.exception("Could not retrieve Telegram bot username")
+        return {"ok": True, "telegram_bot_username": None}
 
 async def finish_telegram_login(user_data, payload_ids):
     telegram_id = str(user_data.get("id", ""))
@@ -659,41 +514,6 @@ async def customer_telegram_widget(request: Request):
     return await finish_telegram_login(data, data.get("payload_ids"))
 
 
-async def link_telegram_identity(request, user_data):
-    user_id = await current_customer_id(request)
-    if not user_id:
-        raise HTTPException(401, "Сначала войдите в аккаунт")
-    telegram_id = str(user_data.get("id", ""))
-    if not telegram_id.isdigit() or len(telegram_id) > 32:
-        raise HTTPException(401, "Не удалось подтвердить Telegram")
-    async with Session() as session:
-        user = await session.get(CustomerAccount, user_id)
-        owner = await session.scalar(select(CustomerAccount).where(CustomerAccount.telegram_id == telegram_id))
-        if not user:
-            raise HTTPException(401, "Аккаунт не найден")
-        if owner and owner.id != user_id:
-            raise HTTPException(409, "Этот Telegram уже привязан к другому аккаунту")
-        if user.telegram_id and user.telegram_id != telegram_id:
-            raise HTTPException(409, "К аккаунту уже привязан другой Telegram")
-        user.telegram_id = telegram_id
-        await session.commit()
-    return JSONResponse({"ok": True, "message": "Telegram привязан к аккаунту"})
-
-@app.post("/api/account/telegram/link-miniapp")
-async def customer_telegram_link_miniapp(request: Request):
-    data = await request.json()
-    user = verify_telegram_webapp(str(data.get("init_data", "")))
-    if not user:
-        raise HTTPException(401, "Не удалось проверить вход через Telegram. Откройте Mini App заново.")
-    return await link_telegram_identity(request, user)
-
-@app.post("/api/account/telegram/link-widget")
-async def customer_telegram_link_widget(request: Request):
-    data = await request.json()
-    if not verify_telegram_login_widget(data):
-        raise HTTPException(401, "Проверка Telegram не пройдена. Попробуйте ещё раз.")
-    return await link_telegram_identity(request, data)
-
 @app.get("/api/account/me")
 async def customer_account_me(request: Request):
     user_id = await current_customer_id(request)
@@ -702,7 +522,6 @@ async def customer_account_me(request: Request):
     async with Session() as session:
         user = await session.get(CustomerAccount, user_id)
     return {"ok": True, "authenticated": bool(user),
-            "email": user.email if user else None,
             "telegram": bool(user and user.telegram_id)}
 
 @app.post("/api/account/orders")
