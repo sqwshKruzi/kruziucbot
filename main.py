@@ -552,7 +552,7 @@ async def crypto_webhook(request: Request):
                 Order.payload_id == payload_id,
                 Order.status.in_(("pending", "cancelled")),
                 Order.created_at <= paid_at,
-                Order.created_at > paid_at - timedelta(hours=1),
+                Order.created_at >= paid_at - timedelta(hours=1),
             ).values(status="submitting_to_fazer", updated_at=datetime.utcnow())
         )
         await session.commit()
