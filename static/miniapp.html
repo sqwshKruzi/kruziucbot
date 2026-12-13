@@ -229,6 +229,24 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 @media(min-width:700px){.chk-modal{align-items:center;padding:20px}.chk-content{border-radius:20px;border:1px solid rgba(232,177,77,.2);width:min(100%,480px);padding:26px 24px 24px;animation:fI .22s ease-out;box-shadow:0 24px 80px rgba(0,0,0,.55)}}
 @media(max-width:620px){.checkout-note{font-size:10px}.chk-content{padding-bottom:max(24px,env(safe-area-inset-bottom))}}
 
+
+/* Final payment confirmation sheet */
+.confirm-sheet{position:fixed;inset:0;z-index:2500;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.68);backdrop-filter:blur(5px)}
+.confirm-sheet.active{display:flex}
+.confirm-sheet-backdrop{position:absolute;inset:0}
+.confirm-sheet-panel{position:relative;width:min(100%,560px);padding:24px 20px max(24px,env(safe-area-inset-bottom));border:1px solid rgba(232,177,77,.28);border-bottom:0;border-radius:22px 22px 0 0;background:linear-gradient(155deg,#261a10,#100c09 72%);box-shadow:0 -18px 60px rgba(0,0,0,.48);transform:translateY(105%);transition:transform .24s ease}
+.confirm-sheet.active .confirm-sheet-panel{transform:translateY(0)}
+.confirm-sheet-grip{width:42px;height:4px;margin:0 auto 18px;border-radius:99px;background:rgba(255,255,255,.22)}
+.confirm-sheet-close{position:absolute;top:14px;right:16px;border:0;background:transparent;color:#b9aa96;font-size:25px;line-height:1;cursor:pointer}
+.confirm-sheet-title{margin:0 34px 8px 0;color:#fff4e2;font-size:19px;font-weight:900}
+.confirm-sheet-copy{margin:0 0 17px;color:#b9aa96;font-size:12px;line-height:1.5}
+.confirm-id-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:15px 14px;border:1px solid rgba(232,177,77,.28);border-radius:13px;background:rgba(232,177,77,.08)}
+.confirm-id-label{color:#c6b69e;font-size:12px;font-weight:700}
+.confirm-id-value{color:#f0b64f;font-size:18px;font-weight:900;letter-spacing:.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.confirm-player-name{margin:0 0 16px;color:#b9aa96;font-size:11px;text-align:right}
+.confirm-pay-btn{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:linear-gradient(180deg,#efb94f,#c98420);color:#1b1005;font-size:14px;font-weight:900;cursor:pointer}
+.confirm-pay-btn:disabled{opacity:.65;cursor:wait}
+.confirm-sheet-hint{display:block;margin-top:11px;color:#8f8271;font-size:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -312,6 +330,19 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <p style="font-size:13px;margin-top:12px;color:#ccc;">1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
 <p style="font-size:13px;margin-top:8px;color:#ccc;">2. Возврат средств за пополнение неверного ID не производится.</p>
 </div>
+</div>
+<div class="confirm-sheet" id="cryptoConfirm" aria-hidden="true">
+<div class="confirm-sheet-backdrop" onclick="closeCryptoConfirm()"></div>
+<section class="confirm-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="confirmSheetTitle">
+<div class="confirm-sheet-grip"></div>
+<button class="confirm-sheet-close" type="button" aria-label="Закрыть" onclick="closeCryptoConfirm()">&times;</button>
+<h3 class="confirm-sheet-title" id="confirmSheetTitle">Проверь ID перед оплатой</h3>
+<p class="confirm-sheet-copy">Убедись, что указал правильный игровой ID. После оплаты заказ будет отправлен на пополнение именно этого аккаунта.</p>
+<div class="confirm-id-card"><span class="confirm-id-label">ID:</span><strong class="confirm-id-value" id="confirmPlayerId">—</strong></div>
+<p class="confirm-player-name" id="confirmPlayerName" hidden></p>
+<button class="confirm-pay-btn" id="confirmPayBtn" type="button" onclick="confirmCryptoPayment()">Перейти к оплате</button>
+<small class="confirm-sheet-hint">Далее откроется Crypto Bot для оплаты.</small>
+</section>
 </div>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')};
@@ -397,26 +428,54 @@ finally{document.getElementById('cBtn').disabled=false;document.getElementById('
 }
 pId.addEventListener('input',()=>{valid=false;verifiedPlayerName='';nickSt.textContent="";pMeth.classList.add('dis')});
 function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} за ${sel.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации).`;if(tg)tg.showAlert(msg);else alert(msg)}
-// ФУНКЦИЯ ОПЛАТЫ КРИПТОЙ
-async function payCrypto(){
+// First show a final Player ID confirmation sheet; only the second tap creates an invoice.
+function payCrypto(){
 if(!valid||!sel)return;
+const currentId=pId.value.trim();
+if(!/^\d{6,15}$/.test(currentId))return;
+document.getElementById('confirmPlayerId').textContent=currentId;
+const nameEl=document.getElementById('confirmPlayerName');
+if(verifiedPlayerName){nameEl.textContent='Ник: '+verifiedPlayerName;nameEl.hidden=false}
+else{nameEl.textContent='';nameEl.hidden=true}
+const sheet=document.getElementById('cryptoConfirm');
+sheet.classList.add('active');sheet.setAttribute('aria-hidden','false');
+}
+function closeCryptoConfirm(){
+const sheet=document.getElementById('cryptoConfirm');
+sheet.classList.remove('active');sheet.setAttribute('aria-hidden','true');
+}
+async function confirmCryptoPayment(){
+if(!valid||!sel)return;
+const currentId=pId.value.trim();
+if(!/^\d{6,15}$/.test(currentId)){closeCryptoConfirm();return}
+const btn=document.getElementById('confirmPayBtn');
+btn.disabled=true;btn.textContent='Создаём счёт...';
+const paymentWindow=!tg?window.open('about:blank','_blank'):null;
 try{
-const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim(),player_name:verifiedPlayerName})});
+const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:currentId,player_name:verifiedPlayerName})});
 const r=await res.json();
 if(r.ok&&r.pay_url){
 if(r.track_url)setTrackShortcut(r.track_url);
+closeCryptoConfirm();
 if(tg){
-tg.openLink(r.pay_url); // Открываем ссылку на оплату в Crypto Bot
-tg.showAlert('После оплаты вернитесь в бота. Заказ будет обработан автоматически.');
+tg.openLink(r.pay_url);
+tg.showAlert('После оплаты вернитесь в магазин. Заказ будет обработан автоматически.');
+}else if(paymentWindow){
+paymentWindow.location.href=r.pay_url;
 }else{
-window.open(r.pay_url,'_blank');
-alert('После оплаты вернитесь в бота.');
+window.location.href=r.pay_url;
 }
 }else{
+if(paymentWindow)paymentWindow.close();
 const err=r.detail||'Не удалось создать счёт';
 if(tg)tg.showAlert('Ошибка: '+err);else alert('Ошибка: '+err);
 }
-}catch(e){if(tg)tg.showAlert('Ошибка сети при создании счёта');else alert('Ошибка сети')}
+}catch(e){
+if(paymentWindow)paymentWindow.close();
+if(tg)tg.showAlert('Ошибка сети при создании счёта');else alert('Ошибка сети при создании счёта');
+}finally{
+btn.disabled=false;btn.textContent='Перейти к оплате';
+}
 }
 loadCat();
 </script>
