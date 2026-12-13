@@ -214,6 +214,26 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 @media(min-width:700px){.p-card{min-height:264px}.p-img-a{height:148px;flex-basis:148px}.p-info{min-height:78px;padding:11px 12px 9px}.p-card .title{font-size:13px}.p-card .price{font-size:18px}.b-select{min-height:38px;font-size:12px}}
 @media(max-width:390px){.p-card{min-height:214px}.p-img-a{height:104px;flex-basis:104px;padding:10px}.p-info{min-height:72px;padding:8px 7px}.p-card .title{font-size:11px}.p-card .price{font-size:15px}.b-select{min-height:34px;padding:8px 6px;font-size:10px}}
 
+
+/* Catalogue search and clearer checkout flow */
+.catalog-search{position:relative;margin:0 0 14px}
+.catalog-search input{width:100%;height:46px;padding:0 44px 0 15px;border:1px solid rgba(219,151,46,.24);border-radius:13px;background:linear-gradient(145deg,rgba(28,21,15,.92),rgba(12,10,9,.96));color:#fff;font-size:14px;outline:none;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.catalog-search input::placeholder{color:#9e907e}
+.catalog-search input:focus{border-color:rgba(232,177,77,.72);box-shadow:0 0 0 3px rgba(232,177,77,.1)}
+.catalog-search-icon{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:#e8b14d;font-size:17px;pointer-events:none}
+.empty-note{grid-column:1/-1;padding:20px 12px;color:#b9aa96;text-align:center;font-size:13px;border:1px dashed rgba(219,151,46,.22);border-radius:12px}
+.checkout-step{display:flex;align-items:flex-start;gap:11px;margin:0 0 12px}
+.checkout-step>span{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:9px;background:rgba(232,177,77,.14);border:1px solid rgba(232,177,77,.3);color:#f0b64f;font-size:11px;font-weight:900}
+.checkout-step b{display:block;color:#fff3df;font-size:14px;line-height:1.3}
+.checkout-step small{display:block;margin-top:3px;color:#b9aa96;font-size:11px;line-height:1.45}
+.checkout-id-label{margin:0 0 8px}
+.checkout-note{margin:4px 0 17px;padding:11px 12px;border:1px solid rgba(219,151,46,.2);border-radius:11px;background:rgba(222,157,53,.07);color:#c8b99f;font-size:11px;line-height:1.5}
+.payment-caption{margin:0 0 9px;color:#f0b64f;font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+.chk-content{max-height:min(92vh,760px);overflow-y:auto;overscroll-behavior:contain}
+.chk-title{padding-right:34px}
+@media(min-width:700px){.chk-modal{align-items:center;padding:20px}.chk-content{border-radius:20px;border:1px solid rgba(232,177,77,.2);width:min(100%,480px);padding:26px 24px 24px;animation:fI .22s ease-out;box-shadow:0 24px 80px rgba(0,0,0,.55)}}
+@media(max-width:620px){.catalog-search{margin-bottom:12px}.catalog-search input{height:44px}.checkout-note{font-size:10px}.chk-content{padding-bottom:max(24px,env(safe-area-inset-bottom))}}
+
 </style>
 </head>
 <body>
@@ -228,6 +248,7 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
   <a href="/" onclick="if(window.Telegram?.WebApp){event.preventDefault();Telegram.WebApp.openLink(window.location.origin)}">ОТКРЫТЬ САЙТ</a>
 </div>
 <section class="catalog-intro" id="catalog"><div><div class="catalog-kicker">МАГАЗИН PUBG MOBILE</div><h2>Выбери категорию</h2><p>UC, подписки и игровые наборы</p></div><span class="catalog-mark">KRUZI <b>UC</b></span></section>
+<div class="catalog-search"><input id="catalogSearch" type="search" placeholder="Найти товар или набор..." autocomplete="off" aria-label="Поиск товаров"><span class="catalog-search-icon" aria-hidden="true">⌕</span></div>
 <div class="tabs">
 <button class="tab-btn active" id="tUc" onclick="swTab('uc')">UC</button>
 <button class="tab-btn" id="tPrime" onclick="swTab('prime')">Prime</button>
@@ -260,12 +281,17 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <img src="" id="mImg" class="o-img">
 <div class="o-info"><div class="o-name" id="mName">Название</div><div class="o-price" id="mPrice">0 ₽</div></div>
 </div>
-<label class="i-label">Ваш ID:</label>
+<div class="checkout-id-label"></div>
+<div class="checkout-step"><span>01</span><div><b>Проверь игровой ID</b><small>Введи ID из профиля PUBG Mobile и подтверди никнейм перед оплатой.</small></div></div>
+<label class="i-label">Player ID</label>
 <div class="i-row">
 <input type="number" id="pId" class="c-input" placeholder="Введите Player ID">
 <button id="cBtn" class="b-check" onclick="valId()">Проверить</button>
 </div>
 <div id="nick-st"></div>
+<div class="checkout-step"><span>02</span><div><b>Выбери способ оплаты</b><small>Сейчас доступна оплата через Crypto Pay.</small></div></div>
+<div class="checkout-note">Счёт выставляется в RUB. Crypto Pay принимает USDT и TON. После подтверждения оплаты заказ автоматически отправляется на пополнение.</div>
+<div class="payment-caption">Способы оплаты</div>
 <div class="p-methods dis" id="pMethods">
 <button class="p-btn" onclick="pAlert()"><span>Оплатить СБП (скоро)</span><span class="p-icon">📱</span></button>
 <button class="p-btn" onclick="pAlert()"><span>Оплатить картой (скоро)</span><span class="p-icon">💳</span></button>
@@ -295,13 +321,16 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')}
 const B_URL="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
-let all=[],curr='uc',sel=null,valid=false;
+let all=[],curr='uc',sel=null,valid=false,searchTerm='';
 const pCont=document.getElementById('prods'),dCont=document.getElementById('dProds'),colL=document.getElementById('colL'),colR=document.getElementById('colR');
 const fCart=document.getElementById('fCart'),cImg=document.getElementById('cImg'),cPrice=document.getElementById('cPrice');
 const chkModal=document.getElementById('chkModal'),pId=document.getElementById('pId'),nickSt=document.getElementById('nick-st'),pMeth=document.getElementById('pMethods');
 const tabs={uc:document.getElementById('tUc'),prime:document.getElementById('tPrime'),wow:document.getElementById('tWow'),pack:document.getElementById('tPack'),pass:document.getElementById('tPass')};
 document.getElementById('privLink').onclick=()=>document.getElementById('privModal').classList.add('active');
 document.getElementById('termLink').onclick=()=>document.getElementById('termModal').classList.add('active');
+const searchInput=document.getElementById('catalogSearch');
+searchInput.addEventListener('input',()=>{searchTerm=searchInput.value.trim().toLocaleLowerCase();render()});
+function matchesSearch(o){return !searchTerm||`${o.name||''} ${o.offer_id||''}`.toLocaleLowerCase().includes(searchTerm)}
 function getImg(id){
 if(id.includes('prime_plus'))return B_URL+'Prime%20PLUS.webp';
 if(id.includes('prime'))return B_URL+'Prime.webp';
@@ -344,17 +373,17 @@ function render(){
 pCont.innerHTML='';colL.innerHTML='';colR.innerHTML='';
 if(curr==='prime'){
 pCont.style.display='none';dCont.style.display='grid';colL.innerHTML='<div class="c-title">Prime</div>';colR.innerHTML='<div class="c-title">Prime Plus</div>';
-const off=all.filter(o=>o.offer_id.includes('prime'));off.sort((a,b)=>{const g=id=>id.includes('1_month')?1:(id.includes('6_months')?6:12);return g(a.offer_id)-g(b.offer_id)});
-off.forEach(o=>{const c=mkCard(o);if(o.offer_id.includes('prime_plus'))colR.appendChild(c);else colL.appendChild(c)});return;
+const off=all.filter(o=>o.offer_id.includes('prime')&&matchesSearch(o));off.sort((a,b)=>{const g=id=>id.includes('1_month')?1:(id.includes('6_months')?6:12);return g(a.offer_id)-g(b.offer_id)});
+off.forEach(o=>{const c=mkCard(o);if(o.offer_id.includes('prime_plus'))colR.appendChild(c);else colL.appendChild(c)});if(!off.length)colL.innerHTML+='<div class="empty-note">Ничего не найдено. Попробуй другое название.</div>';return;
 }
 if(curr==='pack'){
 pCont.style.display='none';dCont.style.display='grid';
-const map={'first_purchase_pack':colL,'mythic_emblem_pack':colR,'upgradable_firearm_materials_pack':colL,'weekly_mythic_emblem_value_pack':colR};
-all.forEach(o=>{if(map[o.offer_id])map[o.offer_id].appendChild(mkCard(o))});return;
+const map={'first_purchase_pack':colL,'mythic_emblem_pack':colL,'upgradable_firearm_materials_pack':colR,'weekly_mythic_emblem_value_pack':colR};
+let found=0;all.forEach(o=>{if(map[o.offer_id]&&matchesSearch(o)){map[o.offer_id].appendChild(mkCard(o));found++}});if(!found)colL.innerHTML+='<div class="empty-note">Ничего не найдено. Попробуй другое название.</div>';return;
 }
 pCont.style.display='grid';dCont.style.display='none';
-const f=all.filter(o=>{const id=o.offer_id;if(curr==='uc')return id.includes('_uc');if(curr==='wow')return id.includes('wow');if(curr==='pass')return id.includes('elite_pass');return false});
-f.forEach(o=>pCont.appendChild(mkCard(o)));
+const f=all.filter(o=>{const id=o.offer_id;if(curr==='uc')return id.includes('_uc');if(curr==='wow')return id.includes('wow');if(curr==='pass')return id.includes('elite_pass');return false}) .filter(matchesSearch);
+if(f.length)f.forEach(o=>pCont.appendChild(mkCard(o)));else pCont.innerHTML='<div class="empty-note">Ничего не найдено. Попробуй другое название.</div>';
 }
 async function valId(){
 const id=pId.value.trim();if(!/^\d{6,15}$/.test(id)){nickSt.textContent="Введите ID (только цифры)";nickSt.className="st-err";valid=false;pMeth.classList.add('dis');return}
