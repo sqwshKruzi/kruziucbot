@@ -432,7 +432,7 @@ function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} �
 function payCrypto(){
 if(!valid||!sel)return;
 const currentId=pId.value.trim();
-if(!/^\\d{6,15}$/.test(currentId))return;
+if(!/^\d{6,15}$/.test(currentId))return;
 document.getElementById('confirmPlayerId').textContent=currentId;
 const nameEl=document.getElementById('confirmPlayerName');
 if(verifiedPlayerName){nameEl.textContent='Ник: '+verifiedPlayerName;nameEl.hidden=false}
@@ -447,7 +447,7 @@ sheet.classList.remove('active');sheet.setAttribute('aria-hidden','true');
 async function confirmCryptoPayment(){
 if(!valid||!sel)return;
 const currentId=pId.value.trim();
-if(!/^\\d{6,15}$/.test(currentId)){closeCryptoConfirm();return}
+if(!/^\d{6,15}$/.test(currentId)){closeCryptoConfirm();return}
 const btn=document.getElementById('confirmPayBtn');
 btn.disabled=true;btn.textContent='Создаём счёт...';
 const paymentWindow=!tg?window.open('about:blank','_blank'):null;
