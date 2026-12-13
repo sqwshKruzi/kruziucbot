@@ -337,6 +337,7 @@ async def create_crypto_invoice(request: Request):
     data = await request.json()
     offer_id = str(data.get("offer_id", "")).strip()
     player_id = str(data.get("player_id", "")).strip()
+    player_name = str(data.get("player_name") or "").strip()[:100] or None
     if not offer_id or not player_id:
         raise HTTPException(400, "Missing offer_id or player_id")
     if not player_id.isdigit():
@@ -352,7 +353,7 @@ async def create_crypto_invoice(request: Request):
     payload_id = str(uuid.uuid4())
     async with Session() as session:
         session.add(Order(payload_id=payload_id, offer_id=offer_id, player_id=player_id,
-                          amount_rub=amount, product_name=product_name,
+                          player_name=player_name, amount_rub=amount, product_name=product_name,
                           supplier_cost_usd=supplier_cost_usd, status="creating_invoice"))
         await session.commit()
 

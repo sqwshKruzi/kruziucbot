@@ -320,7 +320,7 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor('#090706');tg.setBackgroundColor('#090706')}
 const B_URL="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/";
-let all=[],curr='uc',sel=null,valid=false,searchTerm='';
+let all=[],curr='uc',sel=null,valid=false,searchTerm='',verifiedPlayerName='';
 const pCont=document.getElementById('prods'),dCont=document.getElementById('dProds'),colL=document.getElementById('colL'),colR=document.getElementById('colR');
 const fCart=document.getElementById('fCart'),cImg=document.getElementById('cImg'),cPrice=document.getElementById('cPrice');
 const chkModal=document.getElementById('chkModal'),pId=document.getElementById('pId'),nickSt=document.getElementById('nick-st'),pMeth=document.getElementById('pMethods');
@@ -389,18 +389,18 @@ const id=pId.value.trim();if(!/^\d{6,15}$/.test(id)){nickSt.textContent="Вве�
 document.getElementById('cBtn').disabled=true;document.getElementById('cBtn').textContent="Проверка...";nickSt.textContent="";
 try{
 const res=await fetch('/api/validate-player',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player_id:id})});const r=await res.json();
-if(r.ok){nickSt.textContent=`✅ Игрок: ${r.nickname||r.player_name||"ID подтверждён"}`;nickSt.className="st-ok";valid=true;pMeth.classList.remove('dis')}
+if(r.ok){verifiedPlayerName=r.nickname||r.player_name||"";nickSt.textContent=`✅ Игрок: ${verifiedPlayerName||"ID подтверждён"}`;nickSt.className="st-ok";valid=true;pMeth.classList.remove('dis')}
 else{nickSt.textContent=`❌ ${r.error||"ID не найден"}`;nickSt.className="st-err";valid=false;pMeth.classList.add('dis')}
 }catch(e){nickSt.textContent="❌ Ошибка проверки";nickSt.className="st-err";valid=false;pMeth.classList.add('dis')}
 finally{document.getElementById('cBtn').disabled=false;document.getElementById('cBtn').textContent="Проверить"}
 }
-pId.addEventListener('input',()=>{valid=false;nickSt.textContent="";pMeth.classList.add('dis')});
+pId.addEventListener('input',()=>{valid=false;verifiedPlayerName='';nickSt.textContent="";pMeth.classList.add('dis')});
 function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} за ${sel.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации).`;if(tg)tg.showAlert(msg);else alert(msg)}
 // ФУНКЦИЯ ОПЛАТЫ КРИПТОЙ
 async function payCrypto(){
 if(!valid||!sel)return;
 try{
-const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim()})});
+const res=await fetch('/api/create-crypto-invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_id:sel.id,player_id:pId.value.trim(),player_name:verifiedPlayerName})});
 const r=await res.json();
 if(r.ok&&r.pay_url){
 if(tg){
