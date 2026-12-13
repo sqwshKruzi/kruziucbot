@@ -132,21 +132,8 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 .order-entry-actions .order-pay{background:linear-gradient(180deg,#efb94f,#c98420);color:#1b1005;border:0}
 .orders-empty{padding:26px 14px;text-align:center;color:#b9aa96;font-size:13px;border:1px dashed rgba(219,151,46,.22);border-radius:12px}
 .orders-hint{margin-top:10px;color:#a99b86;font-size:11px;line-height:1.5}
-.account-open{flex:0 0 auto;padding:8px 10px;border:1px solid rgba(230,161,43,.42);border-radius:9px;background:rgba(230,161,43,.09);color:#f0b64f;font-size:11px;font-weight:900;cursor:pointer}
-.account-content{width:min(100%,460px);max-height:min(88vh,760px);overflow-y:auto}
-.account-copy{color:#b9aa96;font-size:12px;line-height:1.5;margin:8px 0 16px}
-.account-field{display:block;width:100%;margin:10px 0 5px;color:#d9c6a9;font-size:12px;font-weight:800}
-.account-input{width:100%;padding:13px 12px;border:1px solid rgba(232,177,77,.24);border-radius:9px;background:#100c09;color:#fff4df;font-size:14px;outline:none}
-.account-input:focus{border-color:#e6a12b}
-.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-.account-actions button,.account-main-action{padding:12px;border:1px solid rgba(232,177,77,.35);border-radius:9px;background:rgba(232,177,77,.1);color:#f0b64f;font-size:12px;font-weight:900;cursor:pointer}
-.account-actions .account-primary,.account-main-action{background:linear-gradient(180deg,#efb94f,#c98420);color:#1b1005;border:0}
-.account-divider{display:flex;align-items:center;gap:10px;margin:17px 0;color:#958772;font-size:11px}
-.account-divider:before,.account-divider:after{content:"";height:1px;flex:1;background:rgba(232,177,77,.18)}
-.account-status{margin:12px 0;padding:11px;border:1px solid rgba(232,177,77,.2);border-radius:9px;color:#d9c6a9;font-size:12px;line-height:1.5;white-space:pre-wrap}
-.telegram-login-area{display:flex;justify-content:center;min-height:44px;align-items:center}
-.account-logout{margin-top:14px;padding:10px 14px;border:1px solid rgba(232,100,77,.3);border-radius:8px;background:transparent;color:#e9a18f;font-size:12px;font-weight:800;cursor:pointer}
-@media(max-width:390px){.header{gap:6px;padding:10px 8px}.avatar-img{width:34px;height:34px}.header-title h1{font-size:16px}.account-open,.orders-open{padding:7px 7px;font-size:9px}.header-status{font-size:9px!important;padding:5px 6px!important}}
+
+@media(max-width:390px){.header{gap:6px;padding:10px 8px}.avatar-img{width:34px;height:34px}.header-title h1{font-size:16px}.orders-open{padding:7px 7px;font-size:9px}.header-status{font-size:9px!important;padding:5px 6px!important}}
 
 @media(max-width:390px){.orders-open{padding:7px 8px;font-size:10px}.header-status{font-size:10px!important;padding:5px 7px!important}}
 
@@ -263,13 +250,22 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 @media(max-width:620px){.checkout-note{font-size:10px}.chk-content{padding-bottom:max(24px,env(safe-area-inset-bottom))}}
 
 
+
+/* Final usability polish */
+:where(button,a,input){-webkit-tap-highlight-color:transparent}
+:where(button,a,input):focus-visible{outline:2px solid #f0b64f;outline-offset:3px}
+button:disabled{cursor:not-allowed}
+.c-input::placeholder{color:#8e8170;opacity:1}
+.p-card,.tab-btn,.orders-open,.hero-cta,.b-buy,.b-check,.p-btn{touch-action:manipulation}
+.f-cart{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.chk-modal{padding:max(0px,env(safe-area-inset-top)) 12px max(0px,env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <div class="header">
 <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
 <div class="header-title"><h1>KRUZI UC</h1></div>
-<button class="account-open" id="accountOpenButton" type="button" onclick="openAccount()">Войти</button>
 <button class="orders-open" type="button" onclick="openOrders()">Мои заказы</button>
 <span class="header-status" aria-label="Работаем 24/7">24/7</span>
 </div>
@@ -336,9 +332,8 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <button class="m-close" onclick="document.getElementById('privModal').classList.remove('active')">&times;</button>
 <h3>Политика конфиденциальности</h3>
 <p style="font-size:13px;margin-top:12px;color:#ccc;">1. Для оформления и выполнения заказа мы обрабатываем PUBG Player ID, сведения о товаре и статусе заказа.</p>
-<p style="font-size:13px;margin-top:8px;color:#ccc;">2. По желанию вы можете создать аккаунт: email и хеш пароля либо Telegram ID используются для входа и синхронизации истории заказов.</p>
-<p style="font-size:13px;margin-top:8px;color:#ccc;">3. При регистрации по email адрес используется для отправки ссылки подтверждения. Сессии аккаунта защищены HttpOnly cookie.</p>
-<p style="font-size:13px;margin-top:8px;color:#ccc;">4. Данные, необходимые для пополнения, передаются FazerCards; платежи обрабатываются Crypto Pay. Пароли и платёжные данные не передаются этим сервисам.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;">2. История заказов сохраняется локально в браузере или Telegram Mini App на устройстве, где оформлен заказ. При очистке данных браузера локальная история может быть удалена.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;">3. Данные, необходимые для пополнения, передаются FazerCards; платежи обрабатываются Crypto Pay.</p>
 </div>
 </div>
 <div class="chk-modal" id="ordersModal" style="align-items:center;">
@@ -347,19 +342,6 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <div class="chk-title">Мои заказы</div>
 <p class="orders-hint">История хранится только на этом устройстве в браузере или Telegram Mini App. Если очистить данные браузера, локальная история может пропасть.</p>
 <div id="ordersList" class="orders-list"><div class="orders-empty">Загружаем историю…</div></div>
-</div>
-</div>
-<div class="chk-modal" id="accountModal" style="align-items:center;">
-<div class="chk-content account-content">
-<button class="m-close" onclick="closeAccount()">&times;</button>
-<div class="chk-title">Аккаунт KRUZI UC</div>
-<p class="account-copy">Войди через Telegram, чтобы сохранять заказы и открывать историю на разных устройствах. Регистрация необязательна — гостевая история продолжит работать на этом устройстве.</p>
-<div id="accountStatus" class="account-status">Вы не вошли в аккаунт.</div>
-<div id="accountAuthFields">
-<div class="telegram-login-area" id="telegramLoginArea"></div>
-<button id="telegramMiniAppButton" class="account-main-action" type="button" style="display:none;width:100%" onclick="accountTelegramMiniApp()">Продолжить через Telegram</button>
-</div>
-<button id="accountLogoutButton" class="account-logout" type="button" style="display:none" onclick="accountLogout()">Выйти из аккаунта</button>
 </div>
 </div>
 <div class="chk-modal" id="termModal" style="align-items:center;">
@@ -390,63 +372,6 @@ const existing=rows.findIndex(x=>x.payload_id===record.payload_id);
 if(existing>=0)rows[existing]={...rows[existing],...record};else rows.unshift(record);
 writeOrderHistory(rows);
 }
-const accountModal=document.getElementById('accountModal');
-const accountStatus=document.getElementById('accountStatus');
-const accountAuthFields=document.getElementById('accountAuthFields');
-const accountLogoutButton=document.getElementById('accountLogoutButton');
-let accountData={authenticated:false};
-function guestPayloadIds(){return readOrderHistory().map(x=>x.payload_id).slice(0,50)}
-function closeAccount(){accountModal.classList.remove('active')}
-async function refreshAccount(){
-try{
-const response=await fetch('/api/account/me',{cache:'no-store'});const data=await response.json();
-accountData=data;const button=document.getElementById('accountOpenButton');
-if(data.authenticated){
-button.textContent='Аккаунт';accountStatus.textContent='Вы вошли через Telegram. История заказов синхронизируется с аккаунтом.';
-accountAuthFields.style.display='none';accountLogoutButton.style.display='inline-flex';
-}else{
-button.textContent='Войти';accountStatus.textContent='Вы не вошли в аккаунт. Гостевая история хранится только на этом устройстве.';
-accountAuthFields.style.display='block';accountLogoutButton.style.display='none';
-}
-return data;
-}catch(e){return accountData}
-}
-async function renderTelegramLogin(){
-if(accountData.authenticated)return;
-const area=document.getElementById('telegramLoginArea');
-const miniButton=document.getElementById('telegramMiniAppButton');
-if(tg&&tg.initData){area.style.display='none';miniButton.style.display='block';return}
-miniButton.style.display='none';area.style.display='flex';area.replaceChildren();
-try{
-const response=await fetch('/api/account/config');const config=await response.json();
-if(!config.telegram_bot_username){area.textContent='Не удалось загрузить вход через Telegram. Попробуйте позже.';return}
-const script=document.createElement('script');script.async=true;script.src='https://telegram.org/js/telegram-widget.js?22';
-script.setAttribute('data-telegram-login',config.telegram_bot_username);script.setAttribute('data-size','large');
-script.setAttribute('data-userpic','false');script.setAttribute('data-onauth','onTelegramAuth(user)');
-script.setAttribute('data-request-access','write');area.appendChild(script);
-}catch(e){area.textContent='Не удалось загрузить вход через Telegram.'}
-}
-window.onTelegramAuth=async function(user){
-try{
-const response=await fetch('/api/account/telegram/widget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...user,payload_ids:guestPayloadIds()})});
-const data=await response.json();if(!response.ok)throw new Error(data.detail||'Ошибка Telegram');
-await refreshAccount();closeAccount();openOrders();
-}catch(e){accountStatus.textContent=e.message}
-};
-async function accountTelegramMiniApp(){
-if(!tg||!tg.initData){accountStatus.textContent='Откройте магазин через Telegram, чтобы войти этим способом.';return}
-try{
-const response=await fetch('/api/account/telegram/miniapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,payload_ids:guestPayloadIds()})});
-const data=await response.json();if(!response.ok)throw new Error(data.detail||'Ошибка Telegram');
-await refreshAccount();closeAccount();openOrders();
-}catch(e){accountStatus.textContent=e.message}
-}
-async function accountLogout(){
-try{await fetch('/api/account/logout',{method:'POST'});await refreshAccount();refreshOrders()}catch(e){accountStatus.textContent='Не удалось выйти. Попробуйте ещё раз.'}
-}
-async function openAccount(){
-accountModal.classList.add('active');await refreshAccount();await renderTelegramLogin();
-}
 let orderRefreshTimer=null;
 function openOrders(){ordersModal.classList.add('active');refreshOrders();if(orderRefreshTimer)clearInterval(orderRefreshTimer);orderRefreshTimer=setInterval(()=>{if(ordersModal.classList.contains('active'))refreshOrders()},15000)}
 function closeOrders(){ordersModal.classList.remove('active');if(orderRefreshTimer){clearInterval(orderRefreshTimer);orderRefreshTimer=null}}
@@ -475,14 +400,6 @@ card.appendChild(actions);ordersList.appendChild(card);
 }
 }
 async function refreshOrders(){
-try{
-const me=await fetch('/api/account/me',{cache:'no-store'}).then(r=>r.json());
-if(me.authenticated){
-const response=await fetch('/api/account/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload_ids:guestPayloadIds()})});
-const data=await response.json();
-if(response.ok&&data.ok){renderOrders(data.orders.map(order=>({...order,display_status:order.status_label})));return}
-}
-}catch(e){}
 const rows=readOrderHistory();
 if(!rows.length){renderOrders(rows);return}
 ordersList.innerHTML='<div class="orders-empty">Обновляем статусы заказов…</div>';
@@ -606,7 +523,6 @@ if(paymentWindow)paymentWindow.close();
 if(tg)tg.showAlert('Ошибка сети при создании счёта');else alert('Ошибка сети при создании счёта');
 }
 }
-refreshAccount();
 loadCat();
 </script>
 </body>
