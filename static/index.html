@@ -174,6 +174,26 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 .trust-item small{margin-top:2px;font-size:9px;color:#b9aa96;line-height:1.25}
 @media(max-width:390px){.trust-strip{gap:5px}.trust-item{gap:5px;padding:8px 5px}.trust-icon{flex-basis:22px;width:22px;height:22px;font-size:12px}.trust-item b{font-size:9px}.trust-item small{font-size:8px}}
 
+
+/* Homepage refinement: clearer hero and catalogue entry point */
+.hero{padding:20px 18px 18px;min-height:218px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.hero-kicker{display:flex;align-items:center;gap:7px;margin-bottom:12px;color:#d9a64e;font-size:9px;font-weight:900;letter-spacing:1.8px}
+.hero-kicker-dot{width:7px;height:7px;border-radius:50%;background:#e8ad43;box-shadow:0 0 12px rgba(232,173,67,.7)}
+.hero h2{font-size:clamp(25px,6.5vw,36px);line-height:1.08;letter-spacing:-.8px;margin-bottom:10px}
+.hero h2 span{color:#eab14d}
+.hero p{max-width:390px;font-size:12px;line-height:1.55;color:#c9bba8}
+.hero-cta{display:inline-flex;align-items:center;gap:16px;margin-top:16px;padding:11px 15px;border:1px solid rgba(255,209,125,.42);border-radius:9px;background:linear-gradient(180deg,#efb64f,#c7831c);color:#1b1005;text-decoration:none;font-size:12px;font-weight:900;box-shadow:0 5px 16px rgba(188,119,23,.2)}
+.hero-cta span{font-size:16px;line-height:10px}
+.catalog-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:20px 0 12px}
+.catalog-kicker{margin-bottom:5px;color:#d7a24a;font-size:9px;font-weight:900;letter-spacing:1.6px}
+.catalog-intro h2{font-size:20px;line-height:1.15;color:#fff4df;letter-spacing:-.3px}
+.catalog-intro p{margin-top:5px;color:#b9aa96;font-size:11px}
+.catalog-mark{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(219,151,46,.24);border-radius:8px;color:#c9b18a;font-size:9px;font-weight:800;letter-spacing:1px}
+.catalog-mark b{color:#f0b64f}
+.tabs{scroll-margin-top:58px}
+@media(min-width:700px){.hero{min-height:250px;padding:28px 30px}.hero h2{font-size:38px}.hero p{font-size:13px}.catalog-intro{margin-top:26px}.catalog-intro h2{font-size:24px}}
+@media(max-width:390px){.hero{min-height:204px;padding:17px 15px}.hero h2{font-size:25px}.hero-cta{margin-top:13px;padding:10px 13px}.catalog-mark{font-size:8px;padding:6px 7px}}
+
 </style>
 </head>
 <body>
@@ -181,11 +201,12 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <img src="https://raw.githubusercontent.com/sqwshKruzi/kruziucbot/main/static/avatar.png" class="avatar-img" onerror="this.src='https://i.ibb.co/3k6wJ2R/avatar-placeholder.png'">
 <div class="header-title"><h1>KRUZI UC</h1><p>Магазин PUBG Mobile</p></div>
 </div>
-<div class="hero"><h2>Пополняй UC<br>быстро и удобно</h2><p>Выбирай набор и указывай свой игровой ID. Автоматическая доставка.</p></div>
+<div class="hero"><div class="hero-kicker"><span class="hero-kicker-dot"></span>PUBG MOBILE STORE</div><h2>Твой PUBG. Твои UC.<br><span>Без лишних шагов.</span></h2><p>Выбери нужный набор, проверь игровой ID и оформи пополнение в пару простых шагов.</p><a class="hero-cta" href="#catalog">Выбрать товар <span aria-hidden="true">↓</span></a></div>
 <div class="trust-strip" aria-label="Преимущества магазина"><div class="trust-item"><span class="trust-icon">✓</span><span><b>Проверка ID</b><small>Перед оплатой</small></span></div><div class="trust-item"><span class="trust-icon">⚡</span><span><b>Автопополнение</b><small>После оплаты</small></span></div><div class="trust-item"><span class="trust-icon">₮</span><span><b>USDT / TON</b><small>Через Crypto Pay</small></span></div></div>
 <div class="website-note">
   <div class="website-note-copy"><strong>Официальный сайт KRUZI UC</strong>Цены указаны в RUB. Сейчас подключён Crypto Pay: счёт в RUB, оплата USDT/TON.</div>
 </div>
+<section class="catalog-intro" id="catalog"><div><div class="catalog-kicker">МАГАЗИН PUBG MOBILE</div><h2>Выбери категорию</h2><p>UC, подписки и игровые наборы</p></div><span class="catalog-mark">KRUZI <b>UC</b></span></section>
 <div class="tabs">
 <button class="tab-btn active" id="tUc" onclick="swTab('uc')">UC</button>
 <button class="tab-btn" id="tPrime" onclick="swTab('prime')">Prime</button>
