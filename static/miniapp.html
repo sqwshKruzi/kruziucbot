@@ -354,32 +354,11 @@ body::after{right:-70px;top:22%;opacity:.055;filter:sepia(1) saturate(1.7)}
 <div class="chk-content account-content">
 <button class="m-close" onclick="closeAccount()">&times;</button>
 <div class="chk-title">Аккаунт KRUZI UC</div>
-<p class="account-copy">Войди, чтобы сохранять заказы и открывать историю на разных устройствах. Регистрация необязательна — гостевая история продолжит работать на этом устройстве.</p>
+<p class="account-copy">Войди через Telegram, чтобы сохранять заказы и открывать историю на разных устройствах. Регистрация необязательна — гостевая история продолжит работать на этом устройстве.</p>
 <div id="accountStatus" class="account-status">Вы не вошли в аккаунт.</div>
 <div id="accountAuthFields">
-<label class="account-field" for="accountEmail">Email</label>
-<input class="account-input" id="accountEmail" type="email" autocomplete="email" placeholder="name@example.com">
-<label class="account-field" for="accountPassword">Пароль</label>
-<input class="account-input" id="accountPassword" type="password" autocomplete="current-password" minlength="10" maxlength="128" placeholder="Минимум 10 символов">
-<div class="account-actions">
-<button class="account-primary" type="button" onclick="accountEmailAction('login')">Войти по email</button>
-<button type="button" onclick="accountEmailAction('register')">Регистрация</button>
-</div>
-<div class="account-divider">или через Telegram</div>
 <div class="telegram-login-area" id="telegramLoginArea"></div>
 <button id="telegramMiniAppButton" class="account-main-action" type="button" style="display:none;width:100%" onclick="accountTelegramMiniApp()">Продолжить через Telegram</button>
-</div>
-<div id="accountLinkFields" style="display:none">
-<p class="account-copy">Можно привязать второй способ входа, чтобы пользоваться одним аккаунтом на всех устройствах.</p>
-<div id="telegramLinkArea" class="telegram-login-area"></div>
-<button id="telegramMiniAppLinkButton" class="account-main-action" type="button" style="display:none;width:100%" onclick="accountTelegramMiniApp()">Привязать Telegram</button>
-<div id="accountEmailLinkFields" style="margin-top:14px">
-<label class="account-field" for="accountLinkEmail">Добавить email</label>
-<input class="account-input" id="accountLinkEmail" type="email" autocomplete="email" placeholder="name@example.com">
-<label class="account-field" for="accountLinkPassword">Создать пароль</label>
-<input class="account-input" id="accountLinkPassword" type="password" minlength="10" maxlength="128" placeholder="Минимум 10 символов">
-<button class="account-main-action" style="width:100%;margin-top:10px" type="button" onclick="accountEmailLink()">Привязать email и пароль</button>
-</div>
 </div>
 <button id="accountLogoutButton" class="account-logout" type="button" style="display:none" onclick="accountLogout()">Выйти из аккаунта</button>
 </div>
@@ -416,9 +395,6 @@ const accountModal=document.getElementById('accountModal');
 const accountStatus=document.getElementById('accountStatus');
 const accountAuthFields=document.getElementById('accountAuthFields');
 const accountLogoutButton=document.getElementById('accountLogoutButton');
-const accountLinkFields=document.getElementById('accountLinkFields');
-const accountEmailLinkFields=document.getElementById('accountEmailLinkFields');
-const telegramMiniAppLinkButton=document.getElementById('telegramMiniAppLinkButton');
 let accountData={authenticated:false};
 function guestPayloadIds(){return readOrderHistory().map(x=>x.payload_id).slice(0,50)}
 function closeAccount(){accountModal.classList.remove('active')}
@@ -427,92 +403,47 @@ try{
 const response=await fetch('/api/account/me',{cache:'no-store'});const data=await response.json();
 accountData=data;const button=document.getElementById('accountOpenButton');
 if(data.authenticated){
-button.textContent='Аккаунт';accountStatus.textContent='Вы вошли'+(data.email?' как '+data.email:' через Telegram')+'. История заказов синхронизируется с аккаунтом.';
-accountAuthFields.style.display='none';accountLinkFields.style.display='block';accountLogoutButton.style.display='inline-flex';
-accountEmailLinkFields.style.display=data.email?'none':'block';
-document.getElementById('telegramLinkArea').style.display=data.telegram?'none':'flex';
-telegramMiniAppLinkButton.style.display=(tg&&tg.initData&&!data.telegram)?'block':'none';
+button.textContent='Аккаунт';accountStatus.textContent='Вы вошли через Telegram. История заказов синхронизируется с аккаунтом.';
+accountAuthFields.style.display='none';accountLogoutButton.style.display='inline-flex';
 }else{
 button.textContent='Войти';accountStatus.textContent='Вы не вошли в аккаунт. Гостевая история хранится только на этом устройстве.';
-accountAuthFields.style.display='block';accountLinkFields.style.display='none';accountLogoutButton.style.display='none';
+accountAuthFields.style.display='block';accountLogoutButton.style.display='none';
 }
 return data;
 }catch(e){return accountData}
 }
 async function renderTelegramLogin(){
+if(accountData.authenticated)return;
 const area=document.getElementById('telegramLoginArea');
 const miniButton=document.getElementById('telegramMiniAppButton');
-const linkArea=document.getElementById('telegramLinkArea');
-if(accountData.authenticated){
-area.style.display='none';miniButton.style.display='none';
-if(accountData.telegram){linkArea.replaceChildren();return}
-linkArea.style.display='flex';linkArea.replaceChildren();
-if(tg&&tg.initData){telegramMiniAppLinkButton.style.display='block';return}
-telegramMiniAppLinkButton.style.display='none';
-}else{
-linkArea.style.display='none';telegramMiniAppLinkButton.style.display='none';
 if(tg&&tg.initData){area.style.display='none';miniButton.style.display='block';return}
 miniButton.style.display='none';area.style.display='flex';area.replaceChildren();
-}
-const target=accountData.authenticated?linkArea:area;
 try{
 const response=await fetch('/api/account/config');const config=await response.json();
-if(!config.telegram_bot_username){target.textContent='Telegram-вход появится после настройки имени бота на сервере.';return}
+if(!config.telegram_bot_username){area.textContent='Не удалось загрузить вход через Telegram. Попробуйте позже.';return}
 const script=document.createElement('script');script.async=true;script.src='https://telegram.org/js/telegram-widget.js?22';
 script.setAttribute('data-telegram-login',config.telegram_bot_username);script.setAttribute('data-size','large');
 script.setAttribute('data-userpic','false');script.setAttribute('data-onauth','onTelegramAuth(user)');
-script.setAttribute('data-request-access','write');target.appendChild(script);
-}catch(e){target.textContent='Не удалось загрузить вход через Telegram.'}
+script.setAttribute('data-request-access','write');area.appendChild(script);
+}catch(e){area.textContent='Не удалось загрузить вход через Telegram.'}
 }
 window.onTelegramAuth=async function(user){
-const wasAuthenticated=accountData.authenticated;
 try{
-const endpoint=wasAuthenticated?'/api/account/telegram/link-widget':'/api/account/telegram/widget';
-const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...user,payload_ids:guestPayloadIds()})});
+const response=await fetch('/api/account/telegram/widget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...user,payload_ids:guestPayloadIds()})});
 const data=await response.json();if(!response.ok)throw new Error(data.detail||'Ошибка Telegram');
-await refreshAccount();await renderTelegramLogin();
-if(!wasAuthenticated){closeAccount();openOrders()}else{accountStatus.textContent='Telegram успешно привязан к аккаунту.'}
+await refreshAccount();closeAccount();openOrders();
 }catch(e){accountStatus.textContent=e.message}
 };
 async function accountTelegramMiniApp(){
 if(!tg||!tg.initData){accountStatus.textContent='Откройте магазин через Telegram, чтобы войти этим способом.';return}
 try{
-const wasAuthenticated=accountData.authenticated;
-const endpoint=wasAuthenticated?'/api/account/telegram/link-miniapp':'/api/account/telegram/miniapp';
-const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,payload_ids:guestPayloadIds()})});
+const response=await fetch('/api/account/telegram/miniapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,payload_ids:guestPayloadIds()})});
 const data=await response.json();if(!response.ok)throw new Error(data.detail||'Ошибка Telegram');
-await refreshAccount();await renderTelegramLogin();
-if(!wasAuthenticated){closeAccount();openOrders()}else{accountStatus.textContent='Telegram успешно привязан к аккаунту.'}
-}catch(e){accountStatus.textContent=e.message}
-}
-async function accountEmailAction(action){
-const email=document.getElementById('accountEmail').value.trim();
-const password=document.getElementById('accountPassword').value;
-if(!email||!password){accountStatus.textContent='Укажите email и пароль.';return}
-accountStatus.textContent=action==='register'?'Отправляем письмо для подтверждения…':'Выполняем вход…';
-try{
-const response=await fetch('/api/account/email/'+(action==='register'?'register':'login'),{
-method:'POST',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({email,password,payload_ids:guestPayloadIds()})
-});
-const data=await response.json();if(!response.ok)throw new Error(data.detail||'Не удалось выполнить запрос');
-if(action==='register'){accountStatus.textContent=data.message+' Ссылка действует 30 минут.';return}
 await refreshAccount();closeAccount();openOrders();
 }catch(e){accountStatus.textContent=e.message}
 }
-async function accountEmailLink(){
-const email=document.getElementById('accountLinkEmail').value.trim();
-const password=document.getElementById('accountLinkPassword').value;
-if(!email||!password){accountStatus.textContent='Укажите email и пароль.';return}
-accountStatus.textContent='Отправляем письмо для привязки email…';
-try{
-const response=await fetch('/api/account/email/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,payload_ids:guestPayloadIds()})});
-const data=await response.json();if(!response.ok)throw new Error(data.detail||'Не удалось отправить письмо');
-accountStatus.textContent=data.message+' После подтверждения email будет привязан к этому аккаунту.';
-}catch(e){accountStatus.textContent=e.message}
-}
 async function accountLogout(){
-try{await fetch('/api/account/logout',{method:'POST'});await refreshAccount();await renderTelegramLogin();refreshOrders()}catch(e){accountStatus.textContent='Не удалось выйти. Попробуйте ещё раз.'}
+try{await fetch('/api/account/logout',{method:'POST'});await refreshAccount();refreshOrders()}catch(e){accountStatus.textContent='Не удалось выйти. Попробуйте ещё раз.'}
 }
 async function openAccount(){
 accountModal.classList.add('active');await refreshAccount();await renderTelegramLogin();
@@ -677,9 +608,6 @@ if(tg)tg.showAlert('Ошибка сети при создании счёта');e
 }
 }
 refreshAccount();
-if(new URLSearchParams(location.search).get('email_verified')==='1'){
-history.replaceState({},'',location.pathname);alert('Email подтверждён! Вы вошли в аккаунт KRUZI UC.');refreshAccount();
-}
 loadCat();
 </script>
 </body>
