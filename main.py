@@ -200,34 +200,6 @@ async def create_customer_session(session, user_id):
                                expires_at=datetime.utcnow()+timedelta(days=30)))
     return token
 
-def send_verification_email(recipient, verify_url):
-    if not all((SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM)):
-        raise RuntimeError("Email delivery is not configured")
-    message = EmailMessage()
-    message["Subject"] = "Подтвердите email — KRUZI UC"
-    message["From"] = SMTP_FROM
-    message["To"] = recipient
-    message.set_content(
-        "Здравствуйте! Чтобы подтвердить email и завершить регистрацию KRUZI UC, "
-        "откройте ссылку (она действует 30 минут): " + verify_url
-    )
-    message.add_alternative(
-        '<div style="font-family:Arial,sans-serif;background:#100b08;color:#fff4df;padding:28px">'
-        '<h2 style="color:#f0b64f">KRUZI UC</h2><p>Подтвердите email, чтобы завершить регистрацию.</p>'
-        '<p><a style="display:inline-block;padding:12px 18px;background:#e6a12b;color:#1b1005;'
-        'text-decoration:none;border-radius:8px;font-weight:bold" href="' + verify_url +
-        '">Подтвердить email</a></p><p>Ссылка действует 30 минут.</p></div>', subtype="html")
-    context = ssl.create_default_context()
-    if SMTP_PORT == 465:
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=context, timeout=20) as server:
-            server.login(SMTP_USER, SMTP_PASSWORD)
-            server.send_message(message)
-    else:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-            server.starttls(context=context)
-            server.login(SMTP_USER, SMTP_PASSWORD)
-            server.send_message(message)
-
 def verify_telegram_login_widget(auth):
     if not BOT_TOKEN:
         return False
