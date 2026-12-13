@@ -15,7 +15,7 @@ from decimal import Decimal, ROUND_CEILING
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Depends
-from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Column, DateTime, Integer, String, Numeric, Text, select, update, func, desc
@@ -538,7 +538,7 @@ async def customer_email_register(request: Request):
     email = str(data.get("email", "")).strip().lower()
     password = str(data.get("password", ""))
     import re
-    if len(email) > 254 or not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email):
+    if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         raise HTTPException(400, "Введите корректный email")
     if len(password) < 10 or len(password) > 128:
         raise HTTPException(400, "Пароль должен содержать от 10 до 128 символов")
@@ -586,11 +586,9 @@ async def customer_email_verify(token: str):
             payload_ids = []
         await link_guest_orders(session, user.id, payload_ids)
         session.delete(verification)
-        session.add(AccountSession(user_id=user.id, token_hash=token_hash(secrets.token_urlsafe(1)),
-                                   expires_at=datetime.utcnow()))
         session_token = await create_customer_session(session, user.id)
         await session.commit()
-    response = JSONResponse({"ok": True, "message": "Email подтверждён"})
+    response = RedirectResponse(url="/?email_verified=1", status_code=303)
     set_customer_cookie(response, session_token)
     return response
 
