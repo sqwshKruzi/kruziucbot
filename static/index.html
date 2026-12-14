@@ -289,6 +289,7 @@ button:disabled{cursor:not-allowed}
 <div class="footer">
 <a id="privLink">Политика конфиденциальности</a>
 <a id="termLink">Пользовательское соглашение</a>
+<a href="https://t.me/trueKruzi" target="_blank" rel="noopener">Поддержка: @trueKruzi</a>
 </div>
 <div class="f-cart" id="fCart">
 <div class="c-info">
@@ -319,8 +320,8 @@ button:disabled{cursor:not-allowed}
 <div class="checkout-note">Счёт выставляется в RUB. Crypto Pay принимает USDT и TON. После подтверждения оплаты заказ автоматически отправляется на пополнение.</div>
 <div class="payment-caption">Способы оплаты</div>
 <div class="p-methods dis" id="pMethods">
-<button class="p-btn" onclick="pAlert()"><span>Оплатить СБП (скоро)</span><span class="p-icon">📱</span></button>
-<button class="p-btn" onclick="pAlert()"><span>Оплатить картой (скоро)</span><span class="p-icon">💳</span></button>
+<button class="p-btn" type="button" disabled style="opacity:.45;cursor:not-allowed"><span>СБП — скоро</span><span class="p-icon">📱</span></button>
+<button class="p-btn" type="button" disabled style="opacity:.45;cursor:not-allowed"><span>Банковская карта — скоро</span><span class="p-icon">💳</span></button>
 <button class="p-btn" onclick="payCrypto()" style="background:linear-gradient(90deg,#26A17B 0%,#1E7A5A 100%);border:none;font-weight:700;">
 <span>Оплатить криптой (USDT/TON)</span><span class="p-icon">🪙</span>
 </button>
@@ -330,10 +331,15 @@ button:disabled{cursor:not-allowed}
 <div class="chk-modal" id="privModal" style="align-items:center;">
 <div class="chk-content" style="border-radius:20px;max-height:80vh;overflow-y:auto;">
 <button class="m-close" onclick="document.getElementById('privModal').classList.remove('active')">&times;</button>
-<h3>Политика конфиденциальности</h3>
-<p style="font-size:13px;margin-top:12px;color:#ccc;">1. Для оформления и выполнения заказа мы обрабатываем PUBG Player ID, сведения о товаре и статусе заказа.</p>
-<p style="font-size:13px;margin-top:8px;color:#ccc;">2. История заказов сохраняется локально в браузере или Telegram Mini App на устройстве, где оформлен заказ. При очистке данных браузера локальная история может быть удалена.</p>
-<p style="font-size:13px;margin-top:8px;color:#ccc;">3. Данные, необходимые для пополнения, передаются FazerCards; платежи обрабатываются Crypto Pay.</p>
+<h3>Политика конфиденциальности KRUZI UC</h3>
+<p style="font-size:13px;margin-top:12px;color:#ccc;"><b>1. Оператор и контакт.</b> Магазин KRUZI UC управляется физическим лицом, осуществляющим деятельность из Украины. По вопросам персональных данных и заказов: <a href="https://t.me/trueKruzi" target="_blank" rel="noopener" style="color:#f0b64f;">@trueKruzi</a>. До оформления заказа вы можете запросить дополнительные сведения об операторе.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>2. Какие данные обрабатываются.</b> Для оформления и исполнения заказа обрабатываются PUBG Player ID, полученный при проверке игровой никнейм (если доступен), выбранный товар, цена в RUB, уникальный номер заказа, даты и статусы заказа. Платёжный сервис может передавать сведения об идентификаторе счёта и результате оплаты. Мы не запрашиваем и не храним данные банковских карт, пароли PUBG или коды доступа.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>3. Цели и основания.</b> Данные используются для создания и исполнения заказа, проверки Player ID, приёма и сверки оплаты, поддержки покупателей, предотвращения мошенничества, ведения учёта и выполнения применимых правовых обязанностей. Обработка ограничивается данными, необходимыми для этих целей.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>4. Получатели данных.</b> Данные, необходимые для пополнения, передаются поставщику услуги пополнения FazerCards. Платёжные сведения обрабатываются выбранным платёжным провайдером (в настоящее время Crypto Pay). Технические данные могут обрабатываться хостингом и инфраструктурными поставщиками, обеспечивающими работу магазина. Каждый сервис обрабатывает данные в рамках своей роли и условий.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>5. Хранение.</b> История заказов может сохраняться локально в браузере или Telegram Mini App на устройстве покупателя; она может исчезнуть при очистке данных устройства. Сведения о заказах также хранятся на сервере столько, сколько необходимо для исполнения заказа, поддержки, безопасности и выполнения применимых требований к учёту. Сроки хранения зависят от вида данных и обязательных требований.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>6. Передача за границу.</b> Поставщики и технические сервисы могут находиться в других странах. При такой передаче оператор принимает меры, требуемые применимым законодательством о защите данных.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>7. Права покупателя.</b> Вы можете запросить информацию об обработке, исправление неточных данных, удаление или ограничение обработки, когда это предусмотрено законом, а также отозвать согласие, если обработка основана на согласии. Некоторые сведения могут сохраняться, если этого требует закон или они необходимы для защиты прав. Для обращения напишите <a href="https://t.me/trueKruzi" target="_blank" rel="noopener" style="color:#f0b64f;">@trueKruzi</a>.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>8. Безопасность и изменения.</b> Применяются разумные технические и организационные меры защиты. Ни один способ передачи или хранения данных не гарантирует абсолютную безопасность. Актуальная редакция политики публикуется на этой странице.</p>
 </div>
 </div>
 <div class="chk-modal" id="ordersModal" style="align-items:center;">
@@ -347,9 +353,16 @@ button:disabled{cursor:not-allowed}
 <div class="chk-modal" id="termModal" style="align-items:center;">
 <div class="chk-content" style="border-radius:20px;max-height:80vh;overflow-y:auto;">
 <button class="m-close" onclick="document.getElementById('termModal').classList.remove('active')">&times;</button>
-<h3>Пользовательское соглашение</h3>
-<p style="font-size:13px;margin-top:12px;color:#ccc;">1. Оплачивая заказ, вы подтверждаете, что указали верный Player ID.</p>
-<p style="font-size:13px;margin-top:8px;color:#ccc;">2. Возврат средств за пополнение неверного ID не производится.</p>
+<h3>Пользовательское соглашение KRUZI UC</h3>
+<p style="font-size:13px;margin-top:12px;color:#ccc;"><b>1. Магазин и товары.</b> KRUZI UC принимает заказы на цифровые игровые товары и пополнения PUBG Mobile. Доступные товары, их состав и актуальная цена в RUB показываются в каталоге на момент оформления. Заказ считается принятым после создания заказа и подтверждения оплаты платёжным провайдером.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>2. Player ID.</b> Покупатель обязан внимательно указать свой PUBG Player ID и проверить показанный никнейм до оплаты. Не сообщайте пароль от игрового аккаунта, коды подтверждения или иные данные для входа — они не нужны для пополнения. Если ID или никнейм не совпадают, не оплачивайте заказ и обратитесь в поддержку.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>3. Оплата.</b> На данный момент доступен Crypto Pay: счёт отображается в RUB, а провайдер принимает поддерживаемые им криптовалюты (USDT/TON). Способы оплаты картой и через СБП будут доступны только после отдельного подключения и объявления в интерфейсе. Не переводите деньги по реквизитам, не показанным в официальном процессе оформления заказа.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>4. Исполнение заказа.</b> После подтверждения оплаты заказ передаётся поставщику для пополнения указанного Player ID. Срок выполнения зависит от доступности поставщика и игровых сервисов; автоматическая обработка не означает гарантированное мгновенное зачисление. Статус можно проверить по ссылке отслеживания или в разделе «Мои заказы» на том же устройстве.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>5. Ошибки и задержки.</b> Если заказ не выполнен, завис в обработке или товар не поступил, не оформляйте повторную оплату сразу — сначала проверьте статус и напишите в поддержку <a href="https://t.me/trueKruzi" target="_blank" rel="noopener" style="color:#f0b64f;">@trueKruzi</a>, указав номер заказа. Мы проверим оплату и статус у поставщика. Если выполнить оплаченный заказ невозможно, покупателю будет предложено надлежащее решение, включая возврат средств, когда он применим.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>6. Неверный Player ID.</b> Если покупатель подтвердил неверный ID, а товар уже успешно зачислен на указанный им аккаунт, отменить игровое пополнение обычно невозможно. Поэтому обязательно проверьте ID и никнейм до оплаты. Это условие не ограничивает права покупателя, предусмотренные обязательным законодательством.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>7. Возвраты и законные права.</b> Обращения по ошибочным, дублированным, неоплаченным или невыполненным заказам рассматриваются индивидуально. Если платёж списан, но заказ не может быть исполнен, свяжитесь с поддержкой для проверки и решения вопроса о возврате. Условия не исключают и не ограничивают права потребителей, которые нельзя ограничить по применимому законодательству. Возможность отмены заказа после начала цифрового исполнения определяется применимым законом и обстоятельствами конкретной покупки.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>8. Ограничения сервиса.</b> Работа магазина зависит от доступности платёжных, игровых и поставщицких сервисов. При техническом сбое обработка может задержаться; мы сообщим о статусе через доступные каналы поддержки.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;"><b>9. Поддержка и продавец.</b> По вопросам заказов, оплаты, возврата и условий продажи: <a href="https://t.me/trueKruzi" target="_blank" rel="noopener" style="color:#f0b64f;">@trueKruzi</a>. Магазин KRUZI UC управляется физическим лицом, осуществляющим деятельность из Украины. Покупатель может запросить дополнительные сведения о продавце до оформления заказа.</p>
 </div>
 </div>
 <script>
@@ -493,7 +506,7 @@ else{nickSt.textContent=`❌ ${r.error||"ID не найден"}`;nickSt.classNam
 finally{document.getElementById('cBtn').disabled=false;document.getElementById('cBtn').textContent="Проверить"}
 }
 pId.addEventListener('input',()=>{valid=false;verifiedPlayerName='';nickSt.textContent="";pMeth.classList.add('dis')});
-function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} за ${sel.priceRub} ₽.\n\nОплата временно недоступна (Platima на модерации).`;if(tg)tg.showAlert(msg);else alert(msg)}
+function pAlert(){if(!valid)return;const msg=`Вы выбрали: ${sel.name} за ${sel.priceRub} ₽.\n\nЭтот способ оплаты пока не подключён. Сейчас доступен Crypto Pay.`;if(tg)tg.showAlert(msg);else alert(msg)}
 // Create the invoice and open Crypto Pay directly after the customer selects payment.
 async function payCrypto(){
 if(!valid||!sel)return;
