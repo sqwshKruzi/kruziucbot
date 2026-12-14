@@ -317,14 +317,15 @@ button:disabled{cursor:not-allowed}
 <button id="cBtn" class="b-check" onclick="valId()">Проверить</button>
 </div>
 <div id="nick-st"></div>
-<div class="checkout-step"><span>02</span><div><b>Выбери способ оплаты</b><small>Сейчас доступна оплата через Crypto Pay.</small></div></div>
-<div class="checkout-note">Счёт выставляется в RUB. Crypto Pay принимает USDT и TON. После подтверждения оплаты заказ автоматически отправляется на пополнение.</div>
+<div class="checkout-step"><span>02</span><div><b>Выбери способ оплаты</b><small>Crypto Pay уже доступен. Способы PLATEGA скоро появятся.</small></div></div>
+<div class="checkout-note">Цены указаны в RUB. Через Crypto Pay можно оплатить в USDT или TON — цена одинаковая. Оплата через PLATEGA появится после подключения.</div>
 <div class="payment-caption">Способы оплаты</div>
 <div class="p-methods dis" id="pMethods">
-<button class="p-btn" type="button" disabled style="opacity:.45;cursor:not-allowed"><span>СБП — скоро</span><span class="p-icon">📱</span></button>
-<button class="p-btn" type="button" disabled style="opacity:.45;cursor:not-allowed"><span>Банковская карта — скоро</span><span class="p-icon">💳</span></button>
+<button class="p-btn" type="button" disabled aria-disabled="true" title="Скоро"><span>PLATEGA · Криптовалюта — скоро</span><span class="p-icon">₿</span></button>
+<button class="p-btn" type="button" disabled aria-disabled="true" title="Скоро"><span>PLATEGA · СБП — скоро</span><span class="p-icon">📱</span></button>
+<button class="p-btn" type="button" disabled aria-disabled="true" title="Скоро"><span>PLATEGA · Банковская карта — скоро</span><span class="p-icon">💳</span></button>
 <button class="p-btn" onclick="payCrypto()" style="background:linear-gradient(90deg,#26A17B 0%,#1E7A5A 100%);border:none;font-weight:700;">
-<span>Оплатить криптой (USDT/TON)</span><span class="p-icon">🪙</span>
+<span>Оплатить через Crypto Pay (USDT/TON)</span><span class="p-icon">🪙</span>
 </button>
 </div>
 </div>
