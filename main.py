@@ -865,7 +865,7 @@ async def submit_review(request: Request):
 @app.get("/api/reviews")
 async def list_public_reviews():
     async with Session() as session:
-        reviews = (await session.scalars(
+        reviews = (await session.execute(
             select(OrderReview, Order).join(Order, Order.id == OrderReview.order_id)
             .where(OrderReview.status == "approved")
             .order_by(desc(OrderReview.created_at))
