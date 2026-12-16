@@ -25,4 +25,4 @@ The public channel is configured as `REVIEW_PUBLIC_CHANNEL` (defaults to `@kruzi
 
 ## Notes
 
-The moderation channel ID is stored in PostgreSQL when the bot processes `/setreviewchat`. No new bot token or payment credentials are required. The bot must remain an administrator in both channels.
+The moderation channel ID is stored in PostgreSQL when the bot processes `/setreviewchat`. To change it later, publish `/setreviewchat reset` in the currently configured private channel, then publish `/setreviewchat` in the new channel. No new bot token or payment credentials are required. The bot must remain an administrator in both channels.
