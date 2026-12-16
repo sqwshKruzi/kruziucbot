@@ -3,6 +3,7 @@ import json
 import uuid
 import hmac
 import hashlib
+import html as html_lib
 import logging
 import asyncio
 import secrets
@@ -29,6 +30,7 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 CRYPTO_PAY_TOKEN = os.getenv("CRYPTO_PAY_TOKEN")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://kruziucbot.onrender.com").rstrip("/")
+REVIEW_PUBLIC_CHANNEL = os.getenv("REVIEW_PUBLIC_CHANNEL", "@kruzistore_reviews")
 admin_security = HTTPBasic()
 
 FAZER_BASE = "https://api.fzr.cards/api/v2"
@@ -142,6 +144,24 @@ class WebhookEvent(Base):
     id = Column(Integer, primary_key=True)
     event_id = Column(String, unique=True, index=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+    id = Column(Integer, primary_key=True)
+    key = Column(String(100), unique=True, index=True, nullable=False)
+    value = Column(String(255), nullable=False)
+
+class OrderReview(Base):
+    __tablename__ = "order_reviews"
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, unique=True, index=True, nullable=False)
+    rating = Column(Integer, nullable=False)
+    comment = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="pending")
+    moderation_message_id = Column(Integer, nullable=True)
+    public_message_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 async def init_db():
     async with engine.begin() as conn:
@@ -297,6 +317,149 @@ async def get_offer(offer_id):
             return offer
     raise HTTPException(400, "Unknown or unavailable offer")
 
+async def get_app_setting(session, key):
+    return await session.scalar(select(AppSetting).where(AppSetting.key == key))
+
+
+async def telegram_api(client, method, payload):
+    if not BOT_TOKEN:
+        raise RuntimeError("BOT_TOKEN is not configured")
+    response = await client.post(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/{method}",
+        json=payload,
+    )
+    response.raise_for_status()
+    data = response.json()
+    if not data.get("ok"):
+        raise RuntimeError(data.get("description") or f"Telegram {method} failed")
+    return data.get("result") or {}
+
+
+async def handle_review_callback(client, callback):
+    callback_id = callback.get("id")
+    data = str(callback.get("data") or "")
+    message = callback.get("message") or {}
+    message_chat_id = str((message.get("chat") or {}).get("id") or "")
+    sender_id = (callback.get("from") or {}).get("id")
+    try:
+        parts = data.split(":")
+        if len(parts) != 3 or parts[0] != "kruzi_review" or parts[1] not in ("approve", "reject"):
+            await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Неизвестное действие"})
+            return
+        action, review_id = parts[1], int(parts[2])
+        async with Session() as session:
+            setting = await get_app_setting(session, "review_moderation_chat_id")
+            moderation_chat_id = str(setting.value) if setting else ""
+        if not moderation_chat_id or message_chat_id != moderation_chat_id or not sender_id:
+            await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Нет доступа"})
+            return
+        member = await telegram_api(client, "getChatMember", {
+            "chat_id": moderation_chat_id,
+            "user_id": sender_id,
+        })
+        if member.get("status") not in ("creator", "administrator"):
+            await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Только администраторы могут модерировать отзывы", "show_alert": True})
+            return
+
+        async with Session() as session:
+            review = await session.scalar(
+                select(OrderReview).where(OrderReview.id == review_id).with_for_update()
+            )
+            if not review or review.status != "pending":
+                await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Этот отзыв уже обработан"})
+                return
+            order = await session.scalar(select(Order).where(Order.id == review.order_id))
+            if not order:
+                await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Заказ не найден"})
+                return
+
+            if action == "approve":
+                stars = "★" * review.rating + "☆" * (5 - review.rating)
+                product = html_lib.escape(order.product_name or order.offer_id)
+                comment = html_lib.escape(review.comment or "Без комментария")
+                public_text = (
+                    "<b>⭐ Отзыв о KRUZI UC</b>\n"
+                    f"<b>{stars} · {review.rating}/5</b>\n"
+                    f"<b>{product}</b>\n\n"
+                    f"{comment}\n\n"
+                    "<i>Покупка подтверждена</i>"
+                )
+                published = await telegram_api(client, "sendMessage", {
+                    "chat_id": REVIEW_PUBLIC_CHANNEL,
+                    "text": public_text,
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
+                })
+                review.status = "approved"
+                review.public_message_id = published.get("message_id")
+                answer = "Отзыв опубликован"
+                moderation_note = "✅ Одобрен и опубликован"
+            else:
+                review.status = "rejected"
+                answer = "Отзыв отклонён"
+                moderation_note = "❌ Отклонён"
+            review.updated_at = datetime.utcnow()
+            await session.commit()
+
+        try:
+            await telegram_api(client, "editMessageReplyMarkup", {
+                "chat_id": moderation_chat_id,
+                "message_id": message.get("message_id"),
+                "reply_markup": {"inline_keyboard": []},
+            })
+            await telegram_api(client, "sendMessage", {
+                "chat_id": moderation_chat_id,
+                "text": f"{moderation_note} · Отзыв #{review_id}",
+            })
+        except Exception:
+            logger.exception("Could not update review moderation message")
+        await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": answer})
+    except Exception:
+        logger.exception("Review moderation callback failed")
+        try:
+            await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Не удалось обработать отзыв", "show_alert": True})
+        except Exception:
+            pass
+
+
+async def notify_review_moderators(review_id):
+    async with Session() as session:
+        review = await session.scalar(select(OrderReview).where(OrderReview.id == review_id))
+        if not review or review.status != "pending" or review.moderation_message_id:
+            return
+        setting = await get_app_setting(session, "review_moderation_chat_id")
+        if not setting:
+            raise RuntimeError("Review moderation channel has not been configured; post /setreviewchat there")
+        order = await session.scalar(select(Order).where(Order.id == review.order_id))
+        if not order:
+            raise RuntimeError("Review order no longer exists")
+        stars = "★" * review.rating + "☆" * (5 - review.rating)
+        product = html_lib.escape(order.product_name or order.offer_id)
+        comment = html_lib.escape(review.comment or "Без комментария")
+        moderation_text = (
+            f"<b>Новый отзыв KRUZI UC · #{review.id}</b>\n"
+            f"<b>{stars} · {review.rating}/5</b>\n"
+            f"<b>Товар:</b> {product}\n"
+            f"<b>Заказ:</b> #{order.id}\n\n"
+            f"{comment}\n\n"
+            "<i>Публиковать только после одобрения администратора.</i>"
+        )
+        async with httpx.AsyncClient(timeout=20) as client:
+            sent = await telegram_api(client, "sendMessage", {
+                "chat_id": setting.value,
+                "text": moderation_text,
+                "parse_mode": "HTML",
+                "reply_markup": {
+                    "inline_keyboard": [[
+                        {"text": "✓ Одобрить", "callback_data": f"kruzi_review:approve:{review.id}"},
+                        {"text": "✕ Отклонить", "callback_data": f"kruzi_review:reject:{review.id}"},
+                    ]]
+                },
+            })
+        review.moderation_message_id = sent.get("message_id")
+        await session.commit()
+
+
 TELEGRAM_POLL_LOCK_ID = 724193857201  # PostgreSQL advisory lock: one poller per bot deployment
 
 
@@ -325,6 +488,28 @@ async def _telegram_updates_loop():
                     continue
                 for update_item in result.get("result", []):
                     offset = update_item["update_id"] + 1
+                    callback = update_item.get("callback_query")
+                    if callback:
+                        await handle_review_callback(client, callback)
+                        continue
+                    channel_post = update_item.get("channel_post") or {}
+                    if channel_post:
+                        channel_chat = channel_post.get("chat") or {}
+                        channel_text = str(channel_post.get("text") or "").strip()
+                        command = channel_text.split()[0].split("@")[0] if channel_text else ""
+                        if channel_chat.get("type") == "channel" and command == "/setreviewchat":
+                            async with Session() as session:
+                                setting = await get_app_setting(session, "review_moderation_chat_id")
+                                if setting:
+                                    setting.value = str(channel_chat.get("id"))
+                                else:
+                                    session.add(AppSetting(key="review_moderation_chat_id", value=str(channel_chat.get("id"))))
+                                await session.commit()
+                            await telegram_api(client, "sendMessage", {
+                                "chat_id": channel_chat.get("id"),
+                                "text": "✅ Канал модерации отзывов KRUZI UC подключён.",
+                            })
+                        continue
                     message = update_item.get("message", {})
                     text = message.get("text", "")
                     chat_id = message.get("chat", {}).get("id")
@@ -633,6 +818,81 @@ async def create_crypto_invoice(request: Request):
         raise HTTPException(502, "Could not create payment invoice")
 
 
+@app.post("/api/reviews")
+async def submit_review(request: Request):
+    data = await request.json()
+    try:
+        payload_id = str(uuid.UUID(str(data.get("payload_id") or "")))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(404, "Заказ не найден")
+    try:
+        rating = int(data.get("rating"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Оценка должна быть от 1 до 5")
+    if rating < 1 or rating > 5:
+        raise HTTPException(400, "Оценка должна быть от 1 до 5")
+    comment = str(data.get("comment") or "").strip()
+    if len(comment) > 1000:
+        raise HTTPException(400, "Отзыв не должен превышать 1000 символов")
+
+    async with Session() as session:
+        order = await session.scalar(select(Order).where(Order.payload_id == payload_id))
+        if not order:
+            raise HTTPException(404, "Заказ не найден")
+        if order.status != "completed":
+            raise HTTPException(409, "Оставить отзыв можно после выполнения заказа")
+        setting = await get_app_setting(session, "review_moderation_chat_id")
+        if not setting:
+            raise HTTPException(503, "Система отзывов ещё настраивается")
+        review = await session.scalar(select(OrderReview).where(OrderReview.order_id == order.id))
+        if review and review.status != "pending":
+            raise HTTPException(409, "Для этого заказа отзыв уже отправлен")
+        if not review:
+            review = OrderReview(order_id=order.id, rating=rating, comment=comment, status="pending")
+            session.add(review)
+            await session.commit()
+            await session.refresh(review)
+        review_id = review.id
+
+    try:
+        await notify_review_moderators(review_id)
+    except Exception:
+        logger.exception("Could not send review to moderation channel")
+        raise HTTPException(503, "Не удалось отправить отзыв модератору. Попробуйте ещё раз позже.")
+    return {"ok": True, "status": "pending", "message": "Отзыв отправлен на проверку"}
+
+
+@app.get("/api/reviews")
+async def list_public_reviews():
+    async with Session() as session:
+        reviews = (await session.scalars(
+            select(OrderReview, Order).join(Order, Order.id == OrderReview.order_id)
+            .where(OrderReview.status == "approved")
+            .order_by(desc(OrderReview.created_at))
+            .limit(30)
+        )).all()
+        average = await session.scalar(
+            select(func.avg(OrderReview.rating)).where(OrderReview.status == "approved")
+        )
+        count = await session.scalar(
+            select(func.count(OrderReview.id)).where(OrderReview.status == "approved")
+        )
+    rows = [{
+        "rating": review.rating,
+        "comment": review.comment or "",
+        "product": order.product_name or order.offer_id,
+        "created_at": review.created_at.isoformat() if review.created_at else None,
+    } for review, order in reviews]
+    response = JSONResponse({
+        "ok": True,
+        "average_rating": round(float(average), 1) if average is not None else None,
+        "count": int(count or 0),
+        "reviews": rows,
+    })
+    response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+
 @app.get("/api/order-status/{payload_id}")
 async def public_order_status(payload_id: str):
     """Expose only minimal status data to the holder of an unguessable order reference."""
@@ -642,6 +902,7 @@ async def public_order_status(payload_id: str):
         raise HTTPException(404, "Order not found")
     async with Session() as session:
         order = await session.scalar(select(Order).where(Order.payload_id == order_ref))
+        review = await session.scalar(select(OrderReview).where(OrderReview.order_id == order.id)) if order else None
     if not order:
         raise HTTPException(404, "Order not found")
     labels = {
@@ -664,6 +925,7 @@ async def public_order_status(payload_id: str):
         "status_label": labels.get(order.status, "Статус обновляется"),
         "created_at": order.created_at.isoformat() if order.created_at else None,
         "updated_at": order.updated_at.isoformat() if order.updated_at else None,
+        "review_status": review.status if review else "none",
     })
     response.headers["Cache-Control"] = "no-store, private"
     return response
