@@ -365,7 +365,8 @@ async def handle_review_callback(client, callback):
             review = await session.scalar(
                 select(OrderReview).where(OrderReview.id == review_id).with_for_update()
             )
-            if not review or review.status != "pending":
+            if (not review or review.status != "pending"
+                    or int(message.get("message_id") or 0) != int(review.moderation_message_id or 0)):
                 await telegram_api(client, "answerCallbackQuery", {"callback_query_id": callback_id, "text": "Этот отзыв уже обработан"})
                 return
             order = await session.scalar(select(Order).where(Order.id == review.order_id))
@@ -500,14 +501,23 @@ async def _telegram_updates_loop():
                         if channel_chat.get("type") == "channel" and command == "/setreviewchat":
                             async with Session() as session:
                                 setting = await get_app_setting(session, "review_moderation_chat_id")
-                                if setting:
-                                    setting.value = str(channel_chat.get("id"))
-                                else:
+                                if len(channel_text.split()) > 1 and channel_text.split()[1].lower() == "reset":
+                                    if setting and str(setting.value) == str(channel_chat.get("id")):
+                                        await session.delete(setting)
+                                        confirmation = "Настройка канала модерации сброшена. Опубликуйте /setreviewchat, чтобы подключить его снова."
+                                    else:
+                                        confirmation = "Этот канал не является текущим каналом модерации."
+                                elif not setting:
                                     session.add(AppSetting(key="review_moderation_chat_id", value=str(channel_chat.get("id"))))
+                                    confirmation = "✅ Канал модерации отзывов KRUZI UC подключён."
+                                elif str(setting.value) == str(channel_chat.get("id")):
+                                    confirmation = "✅ Этот канал уже подключён для модерации отзывов."
+                                else:
+                                    confirmation = "Канал модерации уже настроен. Для смены сначала опубликуйте /setreviewchat reset в текущем канале."
                                 await session.commit()
                             await telegram_api(client, "sendMessage", {
                                 "chat_id": channel_chat.get("id"),
-                                "text": "✅ Канал модерации отзывов KRUZI UC подключён.",
+                                "text": confirmation,
                             })
                         continue
                     message = update_item.get("message", {})
