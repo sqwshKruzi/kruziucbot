@@ -260,6 +260,26 @@ button:disabled{cursor:not-allowed}
 .f-cart{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .chk-modal{padding:max(0px,env(safe-area-inset-top)) 12px max(0px,env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Verified customer reviews */
+.reviews-section{margin:28px 0 24px;padding:17px 14px;border:1px solid rgba(219,151,46,.2);border-radius:15px;background:linear-gradient(145deg,rgba(35,24,15,.78),rgba(12,10,9,.92))}
+.reviews-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.reviews-head h2{font-size:19px;color:#fff4df;line-height:1.2}
+.reviews-head a{flex:0 0 auto;color:#f0b64f;text-decoration:none;font-size:10px;font-weight:900}
+.reviews-summary{margin-bottom:11px;color:#c9b18a;font-size:12px}
+.reviews-summary strong{color:#f0b64f;font-size:17px}
+.public-reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.public-review{padding:12px;border:1px solid rgba(232,177,77,.18);border-radius:11px;background:rgba(255,255,255,.025);min-width:0}
+.public-review-stars{color:#f0b64f;font-size:13px;letter-spacing:1px}
+.public-review-product{margin-top:5px;color:#fff0d6;font-size:11px;font-weight:900}
+.public-review-comment{margin-top:7px;color:#d4c2a8;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.public-review-meta{margin-top:9px;color:#988b79;font-size:9px}
+.review-form{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid rgba(232,177,77,.22);border-radius:10px;background:rgba(0,0,0,.2)}
+.review-form select,.review-form textarea{width:100%;padding:10px;border:1px solid rgba(232,177,77,.25);border-radius:8px;background:#17100b;color:#fff4df;font:inherit;font-size:12px}
+.review-form textarea{min-height:76px;resize:vertical}
+.review-form button{padding:10px;border:0;border-radius:8px;background:linear-gradient(180deg,#efb94f,#c98420);color:#1b1005;font-size:11px;font-weight:900;cursor:pointer}
+.review-state{margin-top:10px;color:#c9b18a;font-size:11px}
+@media(max-width:390px){.reviews-section{padding:14px 11px}.reviews-head h2{font-size:17px}.public-reviews{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -286,6 +306,12 @@ button:disabled{cursor:not-allowed}
 <div id="pWarn" class="p-warn" style="display:none;">⚠️ Некоторые наборы можно купить только один раз. Перед покупкой убедитесь в игре, что набор доступен для покупки.</div>
 <div class="p-grid" id="prods"><div class="loading">Загружаем товары...</div></div>
 <div class="d-grid" id="dProds" style="display:none;"><div class="g-col" id="colL"></div><div class="g-col" id="colR"></div></div>
+
+<section class="reviews-section" id="reviewsSection">
+<div class="reviews-head"><div><div class="catalog-kicker">ОТЗЫВЫ ПОКУПАТЕЛЕЙ</div><h2>Что говорят клиенты</h2></div><a href="https://t.me/kruzistore_reviews" target="_blank" rel="noopener">Все отзывы ↗</a></div>
+<div class="reviews-summary" id="reviewsSummary">Загружаем отзывы…</div>
+<div class="public-reviews" id="publicReviews"></div>
+</section>
 
 <div class="footer">
 <a id="privLink">Политика конфиденциальности</a>
@@ -334,7 +360,7 @@ button:disabled{cursor:not-allowed}
 <div class="chk-content" style="border-radius:20px;max-height:80vh;overflow-y:auto;">
 <button class="m-close" onclick="document.getElementById('privModal').classList.remove('active')">&times;</button>
 <h3>Политика конфиденциальности</h3>
-<p style="font-size:13px;margin-top:12px;color:#ccc;"><b>Дата актуализации: 14 декабря 2026 года.</b></p>
+<p style="font-size:13px;margin-top:12px;color:#ccc;"><b>Дата актуализации: 16 декабря 2026 года.</b></p>
 <p style="font-size:13px;margin-top:8px;color:#ccc;">Политика конфиденциальности регулирует сбор, использование и защиту информации пользователей KRUZI UC. Информация используется для работы Сервиса, оформления и выполнения заказов, связи с Пользователем и улучшения качества обслуживания. Передача данных третьим лицам осуществляется в случаях, предусмотренных законом, с согласия Пользователя либо когда это необходимо для обработки оплаты и исполнения заказа. Для обработки платежей могут использоваться PLATEGA (банковские карты, СБП и криптовалютные платежи) и Crypto Pay (USDT/TON); конкретные способы оплаты отображаются при оформлении заказа. Данные хранятся в течение срока, необходимого для указанных целей и выполнения обязательных требований. Администрация принимает разумные меры для защиты информации. По вопросам обработки данных можно обратиться в поддержку: <a href="https://t.me/trueKruzi" target="_blank" rel="noopener" style="color:#f0b64f;">@trueKruzi</a>.</p>
 <h4>1. Общие положения</h4>
 <p style="font-size:13px;margin-top:8px;color:#ccc;">1.1. Настоящая Политика конфиденциальности (далее — «Политика») регулирует порядок обработки и защиты информации, которую Пользователь передаёт при использовании интернет-магазина KRUZI UC, доступного на сайте https://kruziucbot.onrender.com/, в Telegram-боте и Telegram Mini App (далее — «Сервис»).</p>
@@ -344,6 +370,7 @@ button:disabled{cursor:not-allowed}
 <p style="font-size:13px;margin-top:8px;color:#ccc;">2.2. Сервис не запрашивает пароль от игрового аккаунта, коды входа или полные реквизиты банковской карты в чате поддержки. При оплате картой или через СБП Пользователь вводит платёжные данные на странице платёжного провайдера PLATEGA; такие данные обрабатываются провайдером в соответствии с его правилами и политикой. KRUZI UC не запрашивает и не хранит CVV/CVC и одноразовые коды подтверждения карты. Не отправляйте эти сведения Администрации или в поддержку. История заказов может сохраняться локально в браузере или Telegram Mini App на устройстве Пользователя.</p>
 <h4>3. Использование информации</h4>
 <p style="font-size:13px;margin-top:8px;color:#ccc;">3.1. Полученная информация используется для обеспечения работы Сервиса; проверки PUBG Player ID и отображения игрового никнейма; создания, обработки и выполнения заказов; подтверждения и сверки оплаты; связи с Пользователем и оказания поддержки; обеспечения безопасности, предотвращения злоупотреблений и улучшения работы Сервиса.</p>
+<p style="font-size:13px;margin-top:8px;color:#ccc;">3.2. Если Пользователь оставляет отзыв о завершённом заказе, Сервис обрабатывает оценку, текст отзыва и сведения о связанном товаре и заказе. После проверки Администрацией одобренный отзыв может быть опубликован в публичном Telegram-канале KRUZI UC и на страницах Сервиса. Player ID, платёжные данные и иные сведения, не нужные для публикации отзыва, в публичный отзыв не включаются.</p>
 <h4>4. Передача информации третьим лицам</h4>
 <p style="font-size:13px;margin-top:8px;color:#ccc;">4.1. Для исполнения заказа необходимые сведения о PUBG Player ID, выбранном товаре и заказе передаются поставщику игрового пополнения FazerCards. Для приёма и подтверждения платежей могут привлекаться: PLATEGA — для платежей банковскими картами, через СБП и в криптовалюте; Crypto Pay — для платежей в USDT/TON. Соответствующему платёжному провайдеру могут передаваться сумма, валюта, номер или внутренний идентификатор заказа, технические сведения, необходимые для проведения и проверки платежа, а также сведения о статусе транзакции. Полные реквизиты карты вводятся на платёжной странице провайдера и обрабатываются им, а не запрашиваются KRUZI UC в чате. Технические сведения также могут обрабатываться хостингом и иными поставщиками инфраструктуры. Каждый такой поставщик обрабатывает данные в соответствии со своими условиями и политиками.</p>
 <h4>5. Хранение и защита данных</h4>
@@ -455,9 +482,61 @@ const expires=order.created_at?new Date(order.created_at).getTime()+3600000:0;
 const canPay=order.status==='pending'&&order.pay_url&&Date.now()<expires;
 if(canPay){const pay=document.createElement('a');pay.textContent='Оплатить';pay.href=order.pay_url;pay.target='_blank';pay.rel='noopener noreferrer';pay.className='order-pay';actions.appendChild(pay)}
 addOrderAction(actions,'Подробнее',order.track_url||('/track/'+order.payload_id),'');
-card.appendChild(actions);ordersList.appendChild(card);
+card.appendChild(actions);
+if(order.status==='completed'){
+ const reviewState=order.review_status||'none';
+ if(reviewState==='none'){
+  const reviewButton=document.createElement('button');reviewButton.type='button';reviewButton.textContent='⭐ Оставить отзыв';
+  reviewButton.onclick=()=>openReviewForm(card,order);actions.appendChild(reviewButton);
+ }else{
+  const reviewNote=document.createElement('div');reviewNote.className='review-state';
+  reviewNote.textContent=reviewState==='approved'?'✓ Отзыв опубликован':(reviewState==='pending'?'Отзыв отправлен на проверку':'Отзыв отклонён');
+  card.appendChild(reviewNote);
+ }
+}
+ordersList.appendChild(card);
 }
 }
+
+function openReviewForm(card,order){
+ if(card.querySelector('.review-form'))return;
+ const form=document.createElement('div');form.className='review-form';
+ const rating=document.createElement('select');
+ for(let value=5;value>=1;value--){const option=document.createElement('option');option.value=String(value);option.textContent='★'.repeat(value)+'☆'.repeat(5-value)+' · '+value+'/5';rating.appendChild(option)}
+ const comment=document.createElement('textarea');comment.maxLength=1000;comment.placeholder='Расскажите о покупке (необязательно)…';
+ const submit=document.createElement('button');submit.type='button';submit.textContent='Отправить отзыв';
+ const hint=document.createElement('div');hint.className='review-state';hint.textContent='Отзыв сначала попадёт на проверку и будет опубликован после одобрения.';
+ submit.onclick=async()=>{
+  submit.disabled=true;submit.textContent='Отправляем…';
+  try{
+   const response=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload_id:order.payload_id,rating:Number(rating.value),comment:comment.value})});
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw new Error(data.detail||'Не удалось отправить отзыв');
+   order.review_status='pending';
+   const rows=readOrderHistory().map(row=>row.payload_id===order.payload_id?{...row,review_status:'pending'}:row);writeOrderHistory(rows);renderOrders(rows);
+  }catch(error){hint.textContent=error.message;submit.disabled=false;submit.textContent='Отправить отзыв'}
+ };
+ form.append(rating,comment,submit,hint);card.appendChild(form);
+}
+async function loadPublicReviews(){
+ const summary=document.getElementById('reviewsSummary'),container=document.getElementById('publicReviews');
+ if(!summary||!container)return;
+ try{
+  const response=await fetch('/api/reviews',{cache:'no-store'});const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error('Не удалось загрузить отзывы');
+  summary.textContent=data.count?('Средняя оценка: '+data.average_rating+'/5 · '+data.count+' отзывов'):'Пока нет отзывов. Ваш отзыв может стать первым!';
+  container.replaceChildren();
+  for(const review of data.reviews||[]){
+   const card=document.createElement('article');card.className='public-review';
+   const stars=document.createElement('div');stars.className='public-review-stars';stars.textContent='★'.repeat(review.rating)+'☆'.repeat(5-review.rating);
+   const product=document.createElement('div');product.className='public-review-product';product.textContent=review.product||'PUBG MOBILE';
+   const comment=document.createElement('div');comment.className='public-review-comment';comment.textContent=review.comment||'Без комментария';
+   const meta=document.createElement('div');meta.className='public-review-meta';meta.textContent='Покупка подтверждена'+(review.created_at?' · '+new Date(review.created_at).toLocaleDateString('ru-RU'):'');
+   card.append(stars,product,comment,meta);container.appendChild(card);
+  }
+ }catch(error){summary.textContent='Отзывы временно недоступны.'}
+}
+
 async function refreshOrders(){
 const rows=readOrderHistory();
 if(!rows.length){renderOrders(rows);return}
@@ -467,7 +546,7 @@ try{
 const response=await fetch('/api/order-status/'+encodeURIComponent(order.payload_id),{cache:'no-store'});
 const data=await response.json();
 if(response.ok&&data.ok){
-const next={...order,product:data.product||order.product,amount_rub:data.amount_rub??order.amount_rub,status:data.status,status_label:data.status_label,created_at:data.created_at||order.created_at};
+const next={...order,product:data.product||order.product,amount_rub:data.amount_rub??order.amount_rub,status:data.status,status_label:data.status_label,created_at:data.created_at||order.created_at,review_status:data.review_status||'none'};
 if(next.status==='pending'&&next.created_at&&Date.now()>=new Date(next.created_at).getTime()+3600000){next.display_status='Срок оплаты истёк — заказ отменяется. Обновите статус через минуту.'}
 else next.display_status=data.status_label;
 return next;
@@ -583,6 +662,7 @@ if(tg)tg.showAlert('Ошибка сети при создании счёта');e
 }
 }
 loadCat();
+loadPublicReviews();
 </script>
 </body>
 </html>
